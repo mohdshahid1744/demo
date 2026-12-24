@@ -1,69 +1,128 @@
-import Image from "next/image";
+
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Instrument_Serif } from "next/font/google";
+import { motion } from "motion/react";
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
 
 export default function Home() {
+  const router = useRouter();
+
+  const [fullscreen, setFullscreen] = useState(true);
+  const [starting, setStarting] = useState(false);
+
+  const sender = "James";
+  const receiver = "Emily";
+
+  const handleStart = async () => {
+    if (fullscreen && !document.fullscreenElement) {
+      try {
+        await document.documentElement.requestFullscreen?.();
+      } catch (error) {
+        console.log("Fullscreen unavailable");
+      }
+    }
+
+    setStarting(true);
+
+    setTimeout(() => {
+      router.push("/customize");
+    }, 700);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main
+      className="relative flex min-h-dvh w-full items-center
+      justify-center overflow-hidden bg-[#0e0e10]"
+      style={{
+        background:
+          "radial-gradient(ellipse at center, #252628 0%, #191a1c 35%, #0e0e10 80%)",
+      }}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{
+          opacity: starting ? 0 : 1,
+          y: starting ? -10 : 0,
+        }}
+        transition={{ duration: 0.7 }}
+        className="flex flex-col items-center px-6 text-center"
+      >
+        {/* Main heading */}
+        <h1
+          className={`${instrumentSerif.className}
+          text-[64px] leading-none tracking-tight
+          text-[#f5f5f5] sm:text-[90px] lg:text-[110px]`}
+        >
+          Our Museum
+        </h1>
+
+        {/* Sender and receiver */}
+        <div
+          className="mt-7 flex items-center justify-center
+          gap-3 text-base text-[#aaaaaa] sm:text-xl"
+        >
+          <span>From</span>
+
+          <span
+            className={`${instrumentSerif.className}
+            text-2xl italic text-white sm:text-3xl`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            {sender}
+          </span>
+
+          <span className="h-6 w-px bg-white/20" />
+
+          <span>To</span>
+
+          <span
+            className={`${instrumentSerif.className}
+            text-2xl italic text-white sm:text-3xl`}
           >
-            Documentation
-          </a>
+            {receiver}
+          </span>
         </div>
-      </main>
-    </div>
+
+        {/* Start button */}
+        <motion.button
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={handleStart}
+          disabled={starting}
+          className="mt-10 h-[54px] w-[216px]
+          cursor-pointer rounded-full
+          bg-gradient-to-b from-white to-[#f1f1f1]
+          text-lg font-medium text-[#171717]
+          shadow-[0_3px_0_#c9c9c9,0_8px_25px_#00000050]
+          transition-colors hover:from-white hover:to-white"
+        >
+          {starting ? "Entering..." : "Start"}
+        </motion.button>
+
+        {/* Fullscreen checkbox */}
+        <label
+          className="mt-7 flex cursor-pointer
+          select-none items-center gap-3
+          text-base text-[#b0b0b0] sm:text-lg"
+        >
+          <input
+            type="checkbox"
+            checked={fullscreen}
+            onChange={(e) => setFullscreen(e.target.checked)}
+            className="h-[18px] w-[18px] cursor-pointer
+            accent-[#555555]"
+          />
+
+          Open in full screen
+        </label>
+      </motion.div>
+    </main>
   );
 }
