@@ -397,7 +397,7 @@ export default function LookCanvas({ look, yaw, onYaw, closeUp, entering }: Prop
       <div className="absolute inset-x-0 top-[5dvh] bottom-[49dvh] lg:inset-y-[6dvh] lg:right-[390px]">
         <PreviewBoundary modelPath={character.model}>
           <Canvas
-            frameloop="demand"
+            frameloop="always"
             dpr={[1, 1.5]}
             camera={{ position: [0, 1, 3.7], fov: 33, near: 0.05, far: 40 }}
             gl={{ alpha: true, antialias: true }}
