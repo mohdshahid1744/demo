@@ -18,8 +18,8 @@ export default function Home() {
   const [fullscreen, setFullscreen] = useState(true);
   const [starting, setStarting] = useState(false);
 
-  const sender = "James";
-  const receiver = "Emily";
+  const sender = "Shahid";
+  const receiver = "Rooza";
 
   const handleStart = async () => {
     if (fullscreen && !document.fullscreenElement) {

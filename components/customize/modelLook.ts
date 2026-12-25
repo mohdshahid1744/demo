@@ -1,11 +1,10 @@
 import {
     browSwatches,
     eyeSwatches,
-    kaiShirts,
-    kaiTrousers,
-    kaiVests,
-    miraTops,
-    miraTrousers,
+    shahidShirts,
+    shahidTrousers,
+    shahidVests,
+    roozaTops,
     shoeSwatches,
     skinSwatches,
     type Look,
@@ -24,7 +23,6 @@ import {
     | "eyes"
     | "brows"
     | "top"
-    | "waistcoat"
     | "trousers"
     | "shoes";
   
@@ -44,8 +42,8 @@ import {
   }
   
   export function toModelLook(look: Look) {
-    const isKai = look.person === "kai";
-    const avatar: AvatarId = isKai ? "him" : "her";
+    const isShahid = look.person === "shahid";
+    const avatar: AvatarId = isShahid ? "him" : "her";
   
     // These keys match the named materials in your existing GLB models.
     const candidates: ModelColors = {
@@ -53,9 +51,8 @@ import {
       hair: resolveColor(look.hairColor, browSwatches),
       eyes: resolveColor(look.eyes, eyeSwatches),
       brows: resolveColor(look.brows, browSwatches),
-      top: resolveColor(look.top, isKai ? kaiShirts : miraTops),
-      waistcoat: isKai ? resolveColor(look.vest, kaiVests) : undefined,
-      trousers: resolveColor(look.trousers, isKai ? kaiTrousers : miraTrousers),
+      top: resolveColor(look.top, isShahid ? shahidShirts : roozaTops),
+      trousers: resolveColor(look.trousers, shahidTrousers),
       shoes: resolveColor(look.shoes, shoeSwatches),
     };
     const colors: ModelColors = {};
@@ -66,7 +63,7 @@ import {
     return {
       avatar,
       model: MODEL_PATHS[avatar],
-      name: look.name.trim() || (isKai ? "Kai" : "Mira"),
+      name: look.name.trim() || (isShahid ? "Shahid" : "Rooza"),
       height: HEIGHT_LABEL[look.height],
       scale: HEIGHT_SCALE[look.height],
       colors,

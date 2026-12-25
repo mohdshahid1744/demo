@@ -8,8 +8,7 @@ import {
   HEIGHT_SCALE,
   eyeHex,
   hairHex,
-  kaiTrouserHex,
-  miraTrouserHex,
+  shahidTrouserHex,
   shirtHex,
   shoeHex,
   skinHex,
@@ -276,18 +275,17 @@ export function Avatar({
     root.current.position.y = Math.sin(performance.now() / 700) * 0.006;
   });
 
-  const mira = look.person === "mira";
+  const rooza = look.person === "rooza";
   const skin = skinHex[look.skin] ?? skinHex.original;
   const hair = hairHex[look.hairColor] ?? hairHex.brown;
   const eyes = eyeHex[look.eyes] ?? eyeHex.brown;
   const brows = hairHex[look.brows] ?? hair;
-  const cloth = mira ? (topHex[look.top] ?? topHex.cream) : (shirtHex[look.top] ?? shirtHex.teal);
-  const trousers = mira
-    ? (miraTrouserHex[look.trousers] ?? miraTrouserHex.rust)
-    : (kaiTrouserHex[look.trousers] ?? kaiTrouserHex.slate);
-  const shoes = shoeHex[look.shoes] ?? shoeHex.brown;
-  const vest = !mira && look.vest !== "none" ? (vestHex[look.vest] ?? vestHex.taupe) : null;
-  const scale = HEIGHT_SCALE[look.height] * (mira ? 0.97 : 1);
+  const cloth = rooza ? (topHex[look.top] ?? topHex.cream) : (shirtHex[look.top] ?? shirtHex.teal);
+  const trousers = !rooza
+  ? (shahidTrouserHex[look.trousers] ?? shahidTrouserHex.slate)
+  : null;  const shoes = shoeHex[look.shoes] ?? shoeHex.brown;
+  const vest = !rooza && look.vest !== "none" ? (vestHex[look.vest] ?? vestHex.taupe) : null;
+  const scale = HEIGHT_SCALE[look.height] * (rooza ? 0.97 : 1);
 
   return (
     <group
@@ -319,20 +317,22 @@ export function Avatar({
     >
       <NameTag name={look.name} />
 
-      <Leg side={-1} trouser={trousers} shoe={shoes} boot={mira} />
-      <Leg side={1} trouser={trousers} shoe={shoes} boot={mira} />
+      <Leg side={-1} trouser="none" shoe={shoes} boot={rooza} />
+      <Leg side={1} trouser="none" shoe={shoes} boot={rooza} />
 
-      <RoundedBox
-        args={[mira ? 0.34 : 0.32, 0.24, 0.2]}
-        radius={0.06}
-        smoothness={4}
-        position={[0, 1.02, 0]}
-        castShadow
-      >
-        <Mat color={trousers} roughness={0.86} />
-      </RoundedBox>
+      {!rooza && (
+  <RoundedBox
+    args={[0.32, 0.24, 0.2]}
+    radius={0.06}
+    smoothness={4}
+    position={[0, 1.02, 0]}
+    castShadow
+  >
+    <Mat color={trousers!} roughness={0.86} />
+  </RoundedBox>
+)}
 
-      {mira && (
+      {rooza && (
         <mesh position={[0, 1.12, 0]} castShadow>
           <cylinderGeometry args={[0.145, 0.15, 0.045, 24]} />
           <Mat color="#8d6844" roughness={0.45} />
@@ -340,7 +340,7 @@ export function Avatar({
       )}
 
       <RoundedBox
-        args={[mira ? 0.34 : 0.38, 0.48, mira ? 0.2 : 0.22]}
+        args={[rooza ? 0.34 : 0.38, 0.48, rooza ? 0.2 : 0.22]}
         radius={0.07}
         smoothness={4}
         position={[0, 1.34, 0]}
@@ -369,7 +369,7 @@ export function Avatar({
         </group>
       )}
 
-      {!mira && (
+      {!rooza && (
         <>
           <mesh position={[-0.045, 1.56, 0.05]} rotation={[0.3, 0.1, 0.45]} castShadow>
             <boxGeometry args={[0.09, 0.055, 0.02]} />

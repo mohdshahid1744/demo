@@ -146,7 +146,7 @@ const active = new Map(); // visitor ID -> shared reaction
 const invites = new Map(); // invite ID -> invitation
 const socketFor = id => [...members.keys()].find(ws => members.get(ws)?.id === id);
 const playerFor = id => { const ws = socketFor(id); return ws ? members.get(ws) : null; };
-const displayName = p => p.look.name || (p.look.person === "kai" ? "Kai" : "Mira");
+const displayName = p => p.look.name || (p.look.person === "shahid" ? "Shahid" : "Rooza");
 const telling = (id, message) => { const ws = socketFor(id); if (ws) send(ws, {type:"notice",message}); };
 const available = p => !!p && p.seat === null && p.pose.sit < .05 && !active.has(p.id);
 const actionList = () => [...new Map([...active.values()].map(a=>[a.id,a])).values()];
@@ -356,7 +356,7 @@ const roster = () => ({
 
 function cleanLook(source) {
   if (!source || typeof source !== "object" ||
-      !["kai", "mira"].includes(source.person)) return null;
+      !["shahid", "rooza"].includes(source.person)) return null;
   const look = {
     person: source.person,
     height: ["short","average","tall"].includes(source.height) ? source.height : "average",

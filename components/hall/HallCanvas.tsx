@@ -184,10 +184,10 @@ const REACTIONS = [
   ["foreheadKiss", "Forehead kiss", "♥", true],
   ["piggyback", "Piggyback", "↗", true],
   ["giveRose", "Give a rose", "🌹", true],
-  ["selfie", "Couple selfie", "📷", true],
+  // ["selfie", "Couple selfie", "📷", true],
   ["walkHands", "Walk hand in hand", "🤝", true],
   ["watchHands", "Hold hands on sofa", "♡", true],
-  ["heart", "Heart gesture", "♥", true],
+  
 ] as const;
 type ReactionKind = typeof REACTIONS[number][0];
 type Reaction = {
@@ -341,8 +341,7 @@ function applyGesture(rig: GestureRig, body: THREE.Group, reaction: Reaction | u
     case "kiss":
       both(-.55,-.7,.35); pose("Chest",.12); pose("Head",-.06,0,target?-.20:.20);
       body.rotation.x = .10*w; break;
-    case "heart":
-      both(-.65,-1.45,.61,-.55);pose("Head",0,0,.10);break;
+  
     case "hug":
       both(-1.02,-.75,.25,-.16);pose("Head",.06,0,target?.10:-.10);body.rotation.x=.035*w;break;
     case "slowDance":
@@ -356,8 +355,8 @@ function applyGesture(rig: GestureRig, body: THREE.Group, reaction: Reaction | u
       else{both(-.35,-1.04,.40);pose("Chest",.06);pose("Head",.08);}break;
     case "giveRose":
       if(target){arm("R",-.62,-1.02,.20);pose("Head",.15,0,.08);}else{arm("R",-.94,-.68,.10);pose("Head",.10);}break;
-    case "selfie":{
-      const side=target?"L":"R";arm(side,-1.3,-.24,.38);pose("Head",0,0,target?-.10:.10);break;}
+    // case "selfie":{
+    //   const side=target?"L":"R";arm(side,-1.3,-.24,.38);pose("Head",0,0,target?-.10:.10);break;}
     case "walkHands":
     case "watchHands":{
       const a=reaction.placements[id],b=reaction.placements[target?reaction.actorId:reaction.targetId??""];
@@ -532,7 +531,6 @@ function solveSharedHands(a:CarryAvatar,b:CarryAvatar,kind:ReactionKind,w:number
   const mid=aPos.clone().lerp(bPos,.5).add(offset);
   const shoulderA=jointPosition(a,"Chest",new THREE.Vector3(0,1.25*a.rig.scale,0));
   const shoulderB=jointPosition(b,"Chest",new THREE.Vector3(0,1.25*b.rig.scale,0));
-  mid.y=(shoulderA.y+shoulderB.y)*.5+(kind==="heart"?.32:kind==="slowDance"?-.08:-.37);
   const nearArm=(av:CarryAvatar,goal:THREE.Vector3):"L"|"R"=>{
     const l=jointPosition(av,"LUpperArm",new THREE.Vector3(.19,1.3,0)),r=jointPosition(av,"RUpperArm",new THREE.Vector3(-.19,1.3,0));
     return l.distanceToSquared(goal)<r.distanceToSquared(goal)?"L":"R";
@@ -1191,7 +1189,6 @@ function getMaterialKey(name: string) {
   if (n.includes("iris")) return "eyes";
   if (n.includes("hair")) return "hair";
   if (n.includes("skin")) return "skin";
-  if (n.includes("waistcoat")) return "waistcoat";
   if (n.includes("shoe")) return "shoes";
 
   if (
@@ -1317,6 +1314,15 @@ function useAvatarRig(look: Look) {
 
         if (selected && colored.color?.isColor) {
           colored.color.set(selected);
+
+          // The male GLB stores trousers and shoes as very dark baked
+          // base-colour textures. Multiplying a swatch by those textures
+          // keeps the clothes almost black, so use the selected swatch as
+          // the base colour while retaining normal/roughness maps.
+          if (key === "trousers" || key === "shoes") {
+            colored.map = null;
+            colored.needsUpdate = true;
+          }
         }
 
         return material;
@@ -1939,7 +1945,7 @@ function RemotePlayer({
     if(swingVisual.current)applySwingVisual(swingVisual.current,root.current,swingMotion,pose.sit);
   },-1);
 
-  const name = visitor.look.name.trim() || (visitor.look.person === "kai" ? "Kai" : "Mira");
+  const name = visitor.look.name.trim() || (visitor.look.person === "shahid" ? "Shahid" : "Rooza");
 
   return (
     <group
@@ -2388,7 +2394,7 @@ export default function HallCanvas({
 
         <MuseumSurfaces>
         <Suspense fallback={null}>
-          {zone==="museum"&&<Museum playing={tvPlaying} cinema={network.story.cinema} sound={sound} onEnded={onVideoEnd} onPoint={openPoint} onSelect={openPoint} nearId={near?.id??null}/>}
+          {zone==="museum"&&<Museum playing={tvPlaying} cinema={network.story.cinema} sound={sound} onEnded={onVideoEnd} onPoint={openPoint} onSelect={openPoint} nearId={memory ? null : near?.id??null}/>}
           {zone==="garden"&&<RooftopGarden story={network.story} onPoint={openPoint} viewerPosition={viewerPosition} swingMotion={network.swingMotion}/>}
           {zone==="proposal"&&<ProposalRoom story={network.story} onPoint={openPoint} viewerPosition={viewerPosition}/>}
           <SceneCapture capture={capture}/>
@@ -2422,17 +2428,8 @@ export default function HallCanvas({
 
       </Canvas>
 
-      <div className="absolute left-4 top-4 z-20 max-w-[min(19rem,60vw)] rounded-2xl bg-[#fff8eb]/95 p-3 text-[#30271e] shadow-lg">
-        <p className="font-serif text-lg leading-tight">{zone==="museum"?MUSEUM_STORY.title:zone==="garden"?"A night under the stars":"One last surprise"}</p>
-        <p className="mt-1 text-xs text-[#796554]">{network.story.memories.length}/5 memories discovered</p>
-        <div className="mt-2 flex h-1.5 overflow-hidden rounded bg-[#e9d7bc]">{Array.from({length:5},(_,i)=><span key={i} className={"flex-1 "+(network.story.memories.includes(i)?"bg-[#8e5a66]":"")}/>)}</div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <button onClick={enableSound} className="rounded-full border border-[#b7a68e] px-2 py-1 text-xs">{sound?"Mute":"Enable sound"}</button>
-          <button onClick={()=>capture.current?.()} className="rounded-full border border-[#b7a68e] px-2 py-1 text-xs">📷 Photo</button>
-        </div>
-        <p className="mt-2 text-[11px] text-[#796554]">{zone==="museum"?"Explore the five portraits and letters, then find the elevator.":zone==="garden"?(network.story.unlocked?"The secret room is unlocked.":"Visit all five memory chapters to unlock the final room."):"Choose Propose from Reactions when you are ready."}</p>
-      </div>
-      {near&&!network.ownReaction&&!memory&&(loungeState==="away"||loungeState==="near")&&<div className={interactionPlacement}>
+     
+      {near && !memory && !selectedPhoto && !network.ownReaction &&!network.invite &&(loungeState==="away"||loungeState==="near")&&<div className={interactionPlacement}>
         <button onClick={()=>openPoint(near)} className="rounded-full bg-[#30271e]/90 px-4 py-3 text-sm text-white shadow-lg">E · {near.label}</button>
       </div>}
       {zone==="museum"&&loungeState==="seated"&&<div className="absolute left-4 bottom-24 z-20 rounded-2xl bg-[#fff8eb] p-3 shadow-lg text-[#30271e]">
@@ -2444,27 +2441,26 @@ export default function HallCanvas({
       </div>}
       {celebrating&&network.story.celebration&&[network.story.celebration.actorId,network.story.celebration.targetId].includes(session.id)&&<div className="pointer-events-none absolute inset-x-0 top-[26%] z-30 text-center text-3xl font-serif text-white drop-shadow-lg">♥ A new chapter begins ♥</div>}
       {/* Shared-room status */}
-      <div className="absolute right-5 top-5 z-10 rounded-2xl bg-[#30271e]/90 p-3 text-xs text-white shadow-lg backdrop-blur">
-        <div className="flex items-center gap-2 font-semibold">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          {session.players.length}/4 online
-          {session.hostId === session.id && <span className="ml-1 text-amber-200">Host</span>}
-        </div>
-        <div className="mt-2 space-y-1">
-          {session.players.map(visitor => (
-            <div key={visitor.id} className="flex items-center gap-1">
-              {visitor.look.name.trim() || (visitor.look.person === "kai" ? "Kai" : "Mira")}
-              {visitor.id === session.id && <span className="opacity-60">(you)</span>}
-            </div>
-          ))}
-        </div>
-      </div>
+      
       {/* Reaction controls — available for every visitor. */}
-      <div className="absolute right-5 top-40 z-30 flex max-h-[calc(100dvh-12rem)] w-[min(18rem,calc(100vw-2.5rem))] flex-col items-end">
+      <div className="absolute right-5 top-4 z-30 flex max-h-[calc(100dvh-6rem)] w-[min(18rem,calc(100vw-2.5rem))] flex-col items-end">
+      <button
+      type="button"
+      onClick={enableSound}
+      aria-label={sound ? "Mute sound" : "Unmute sound"}
+      title={sound ? "Mute sound" : "Unmute sound"}
+      className="flex h-12 w-12 items-center justify-center rounded-full border border-[#b8a88f] bg-[#fff8eb] text-[#30271e] shadow-lg transition hover:bg-[#eadcc6]"
+    >
+      {sound ? (
+        <span className="text-xl">🔊</span>
+      ) : (
+        <span className="text-xl">🔇</span>
+      )}
+    </button>
         <button type="button" aria-expanded={reactionMenu}
           onClick={() => {keys.current.clear();resetJoystick(joystick);setReactionMenu(open=>!open);}}
           className="flex items-center gap-2 rounded-full border border-[#b8a88f] bg-[#fff8eb] px-4 py-2 text-sm font-medium text-[#30271e] shadow-lg">
-          <span aria-hidden="true">☺</span> Reactions {reactionMenu ? "▴" : "▾"}
+          <span aria-hidden="true">☺</span> 
         </button>
         {reactionMenu && <div className="mt-2 w-full overflow-y-auto rounded-2xl border border-[#d3bea0] bg-[#fff8eb]/95 p-3 text-[#30271e] shadow-xl backdrop-blur">
           {!network.reactionSupport && <p role="alert" className="mb-2 rounded-lg bg-red-100 p-2 text-xs text-red-800">Old multiplayer server detected. Replace the backend file, restart it and rejoin.</p>}
@@ -2480,7 +2476,7 @@ export default function HallCanvas({
           <label className="block px-1 text-xs text-[#756655]">Choose visitor
             <select value={selectedTarget?.id ?? ""} onChange={e=>setTargetId(e.target.value)} className="mt-1 w-full rounded-lg border border-[#cbb79c] bg-white p-2 text-sm">
               {!selectedTarget && <option value="">Waiting for another visitor</option>}
-              {targetVisitors.map(p=><option key={p.id} value={p.id}>{p.look.name.trim() || (p.look.person==="kai"?"Kai":"Mira")}</option>)}
+              {targetVisitors.map(p=><option key={p.id} value={p.id}>{p.look.name.trim() || (p.look.person==="shahid"?"Shahid":"Rooza")}</option>)}
             </select>
           </label>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -2527,9 +2523,7 @@ export default function HallCanvas({
       )}
 
       {/* Desktop keyboard hint; hide it if the device has a touchscreen. */}
-      {!touchControls&&<div className="pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 rounded-full bg-black/50 px-5 py-2 text-sm text-white lg:block">
-        WASD / Arrows to walk · Right-click + drag to rotate · E near sofa
-      </div>}
+     
 
       {/* The separate touch surface leaves the 3D canvas free for a
           second finger to orbit the camera while the joystick is held. */}

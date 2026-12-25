@@ -11,11 +11,10 @@ import {
   categoriesFor,
   defaultLook,
   eyeSwatches,
-  kaiShirts,
-  kaiTrousers,
-  kaiVests,
-  miraTops,
-  miraTrousers,
+  shahidShirts,
+  shahidTrousers,
+  shahidVests,
+  roozaTops,
   sectionTitle,
   shoeSwatches,
   skinSwatches,
@@ -84,7 +83,7 @@ function SwatchButton({
 
 export default function CustomizePage() {
   const router = useRouter();
-  const [look, setLook] = useState<Look>(() => defaultLook("kai"));
+  const [look, setLook] = useState<Look>(() => defaultLook("shahid"));
   const [category, setCategory] = useState<CategoryId>("skin");
   const [yaw, setYaw] = useState(0);
   const [closeUp, setCloseUp] = useState(false);
@@ -109,7 +108,7 @@ export default function CustomizePage() {
   // Both arrows cycle through the two available characters.
   const switchCharacter = () => {
     if (entering) return;
-    choosePerson(look.person === "kai" ? "mira" : "kai");
+    choosePerson(look.person === "shahid" ? "rooza" : "shahid");
   };
 
   const patch = (partial: Partial<Look>) => {
@@ -132,24 +131,19 @@ export default function CustomizePage() {
   const categories = categoriesFor(look.person);
 
   const swatches: Swatch[] =
-    category === "skin"
-      ? skinSwatches
-      : category === "eyes"
-        ? eyeSwatches
-        : category === "brows" || category === "hair"
-          ? browSwatches
-          : category === "shirt"
-            ? kaiShirts
-            : category === "waistcoat"
-              ? kaiVests
-              : category === "top"
-                ? miraTops
-                : category === "trousers"
-                  ? look.person === "kai"
-                    ? kaiTrousers
-                    : miraTrousers
-                  : shoeSwatches;
-
+  category === "skin"
+    ? skinSwatches
+    : category === "eyes"
+      ? eyeSwatches
+      : category === "brows" || category === "hair"
+        ? browSwatches
+        : category === "shirt"
+          ? shahidShirts
+          : category === "top"
+            ? roozaTops
+            : category === "trousers"
+              ? shahidTrousers
+              : shoeSwatches;
   const selectedId =
     category === "skin"
       ? look.skin
@@ -159,8 +153,6 @@ export default function CustomizePage() {
           ? look.eyes
           : category === "brows"
             ? look.brows
-            : category === "waistcoat"
-              ? look.vest
               : category === "trousers"
                 ? look.trousers
                 : category === "shoes"
@@ -172,7 +164,6 @@ export default function CustomizePage() {
     else if (category === "hair") patch({ hairColor: id });
     else if (category === "eyes") patch({ eyes: id });
     else if (category === "brows") patch({ brows: id });
-    else if (category === "waistcoat") patch({ vest: id });
     else if (category === "trousers") patch({ trousers: id });
     else if (category === "shoes") patch({ shoes: id });
     else patch({ top: id });
@@ -215,129 +206,154 @@ export default function CustomizePage() {
         <ChevronRight size={18} />
       </button>
 
-      <aside className="absolute z-10 bottom-3 left-3 right-3 top-auto flex max-h-[48dvh] w-auto flex-col rounded-[28px] bg-[#f6f1e8]/95 p-4 shadow-[0_20px_60px_rgba(40,30,10,0.18)] backdrop-blur-md sm:p-5 lg:bottom-4 lg:left-auto lg:right-4 lg:top-4 lg:max-h-none lg:w-[360px]">
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          <h2 className={`${instrumentSerif.className} text-[34px] leading-none text-[#2a261f]`}>
-            Your look
-          </h2>
+      <aside className="absolute z-10 bottom-2 left-2 right-2 flex max-h-[43dvh] flex-col overflow-hidden rounded-[24px] border border-[#b99b6b]/30 bg-[#211e1a]/95 text-[#f5eee2] shadow-[0_18px_60px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:bottom-4 sm:left-4 sm:right-4 sm:max-h-[48dvh] lg:bottom-5 lg:left-auto lg:right-5 lg:top-5 lg:max-h-none lg:w-[370px]">
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {(
-              [
-                ["kai", "Kai", "K", "#efe4d4"],
-                ["mira", "Mira", "M", "#f0d5cf"],
-              ] as const
-            ).map(([id, label, initial, tint]) => {
-              const active = look.person === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => choosePerson(id)}
-                  className={`flex items-center gap-2 rounded-full border px-2 py-1.5 text-left transition ${
-                    active
-                      ? "border-[#e4d3c4] bg-white shadow-sm"
-                      : "border-transparent bg-[#efe8dc] hover:bg-[#ebe3d4]"
-                  }`}
-                >
-                  <span
-                    className="grid h-8 w-8 place-items-center rounded-full text-sm text-[#5c4636]"
-                    style={{ background: tint }}
-                  >
-                    {initial}
-                  </span>
-                  <span className="text-[15px]">{label}</span>
-                </button>
-              );
-            })}
-          </div>
+{/* Header */}
+<div className="flex items-center justify-between border-b border-white/10 px-4 py-3 sm:px-5">
+  <div>
+    <p className="text-[10px] uppercase tracking-[0.25em] text-[#c5a875]">
+      Character studio
+    </p>
+    <h2 className={`${instrumentSerif.className} text-[27px] leading-none text-[#f7eddd]`}>
+      Your look
+    </h2>
+  </div>
+  <span className="text-[11px] tracking-wide text-[#a99b88]">
+    {look.person === "shahid" ? "01 / SHAHID" : "02 / ROOZA"}
+  </span>
+</div>
 
-          <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-[#efe8dc] p-1">
-            {heights.map((height) => (
-              <button
-                key={height.id}
-                type="button"
-                onClick={() => patch({ height: height.id })}
-                className={`rounded-full py-1.5 text-sm transition ${
-                  look.height === height.id ? "bg-white shadow-sm" : "text-[#6f675d] hover:text-[#2c2926]"
-                }`}
-              >
-                {height.label}
-              </button>
-            ))}
-          </div>
+<div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5">
 
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-[#e5dccc] pb-2">
-            {categories.map((item) => {
-              const active = category === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setCategory(item.id)}
-                  className={`pb-1 text-[13px] ${
-                    active
-                      ? "border-b-2 border-[#2a241f] font-semibold text-[#2a241f]"
-                      : "text-[#8a8176] hover:text-[#2a241f]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+  {/* Character selection */}
+  <div className="flex items-center gap-2">
+    {(
+      [
+        ["shahid", "Shahid", "S"],
+        ["rooza", "Rooza", "R"],
+      ] as const
+    ).map(([id, label, initial]) => {
+      const active = look.person === id;
 
-          <div className="mt-4">
-            <p className="text-[13px] font-medium text-[#6f675d]">{category === "hair" ? "Hair color" : sectionTitle(category)}</p>
+      return (
+        <button
+          key={id}
+          type="button"
+          onClick={() => choosePerson(id)}
+          className={`flex flex-1 items-center justify-center gap-2 rounded-full border px-3 py-2 transition ${
+            active
+              ? "border-[#c5a875] bg-[#c5a875]/15 text-[#f5d9a7]"
+              : "border-white/10 bg-white/[0.04] text-[#b9ad9c] hover:bg-white/10"
+          }`}
+        >
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-[#c5a875]/20 text-[11px]">
+            {initial}
+          </span>
+          <span className="text-sm">{label}</span>
+          {active && <span className="text-[10px] text-[#c5a875]">●</span>}
+        </button>
+      );
+    })}
+  </div>
 
-            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-3">
-              {swatches.map((swatch) => (
-                <SwatchButton
-                  key={swatch.id}
-                  swatch={swatch}
-                  selected={selectedId === swatch.id}
-                  onSelect={() => selectSwatch(swatch.id)}
-                />
-              ))}
-            </div>
-          </div>
+  {/* Height */}
+  <div className="mt-3 flex items-center gap-2">
+    <span className="mr-1 text-[10px] uppercase tracking-widest text-[#a99b88]">
+      Height
+    </span>
 
-          <div className="mt-5 flex items-center justify-between text-[13px] text-[#8d8478]">
-            <span>Drag your character to turn</span>
-            <button
-              type="button"
-              onClick={() => choosePerson(look.person)}
-              className="underline decoration-[#c8b8a4] underline-offset-2 hover:text-[#2c2926]"
-            >
-              Reset look
-            </button>
-          </div>
-        </div>
+    <div className="flex flex-1 rounded-full bg-white/[0.06] p-1">
+      {heights.map((height) => (
+        <button
+          key={height.id}
+          type="button"
+          onClick={() => patch({ height: height.id })}
+          className={`flex-1 rounded-full py-1.5 text-xs transition ${
+            look.height === height.id
+              ? "bg-[#c5a875] text-[#211e1a]"
+              : "text-[#c5b9a8] hover:text-white"
+          }`}
+        >
+          {height.label}
+        </button>
+      ))}
+    </div>
+  </div>
 
-        <div className="mt-3 border-t border-[#e7dfd2] pt-3">
-          <label className="text-[13px] font-medium text-[#6f675d]" htmlFor="visitor-name">
-            Your name
-          </label>
-          <input
-            id="visitor-name"
-            value={look.name}
-            maxLength={24}
-            placeholder="Anything you like"
-            onChange={(event) => patch({ name: event.target.value })}
-            className="mt-2 h-11 w-full rounded-2xl border border-[#e4d9cc] bg-white px-3 text-[15px] outline-none ring-[#2a241f] placeholder:text-[#b3aa9e] focus:ring-2"
-          />
-          <p className="mt-1.5 text-[12px] text-[#9a9084]">This shows above your head.</p>
-          <button
-            type="button"
-            onClick={enter}
-            disabled={entering}
-            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2a241f] text-[15px] font-medium text-white transition hover:bg-[#1c1916] disabled:opacity-70"
-          >
-            <DoorOpen size={16} />
-            {entering ? "Entering…" : "Enter"}
-          </button>
-        </div>
-      </aside>
+  {/* Categories */}
+  <div className="mt-4 flex gap-2 overflow-x-auto border-b border-white/10 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    {categories.map((item) => {
+      const active = category === item.id;
+
+      return (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => setCategory(item.id)}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs transition ${
+            active
+              ? "bg-[#c5a875] text-[#211e1a]"
+              : "bg-white/[0.06] text-[#b9ad9c] hover:bg-white/10"
+          }`}
+        >
+          {item.label}
+        </button>
+      );
+    })}
+  </div>
+
+  {/* Colour selection */}
+  <div className="mt-3">
+    <p className="mb-3 text-[11px] uppercase tracking-[0.16em] text-[#c5a875]">
+      {category === "hair" ? "Hair colour" : sectionTitle(category)}
+    </p>
+
+    <div className="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap">
+      {swatches.map((swatch) => (
+        <SwatchButton
+          key={swatch.id}
+          swatch={swatch}
+          selected={selectedId === swatch.id}
+          onSelect={() => selectSwatch(swatch.id)}
+        />
+      ))}
+    </div>
+  </div>
+
+  {/* Reset and rotate hint */}
+  <div className="mt-2 flex items-center justify-between text-[10px] text-[#a99b88]">
+    <span>↔ Drag character to rotate</span>
+    <button
+      type="button"
+      onClick={() => choosePerson(look.person)}
+      className="underline decoration-[#c5a875]/50 underline-offset-4 hover:text-[#f5d9a7]"
+    >
+      Reset look
+    </button>
+  </div>
+</div>
+
+{/* Footer */}
+<div className="flex items-center gap-2 border-t border-white/10 bg-black/10 p-3 sm:px-5">
+  <input
+    value={look.name}
+    maxLength={24}
+    placeholder="Your name"
+    onChange={(event) => patch({ name: event.target.value })}
+    className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.06] px-3 text-sm text-white outline-none placeholder:text-[#938777] focus:border-[#c5a875]"
+  />
+
+  <button
+    type="button"
+    onClick={enter}
+    disabled={entering}
+    className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#c5a875] px-5 text-sm font-semibold text-[#211e1a] transition hover:bg-[#d9bd8b] disabled:opacity-60"
+  >
+    <DoorOpen size={16} />
+    {entering ? "Entering" : "Enter"}
+  </button>
+</div>
+</aside>
 
       <div className="absolute z-10 bottom-[50dvh] left-3 flex items-center gap-2 lg:bottom-5 lg:left-5">
         <button
@@ -387,7 +403,7 @@ export default function CustomizePage() {
               </button>
             </div>
             <p className="mt-3 text-[15px] leading-relaxed text-[#5e564c]">
-              Pick Kai or Mira using the arrows or character buttons. Drag to rotate, and choose Close-up
+              Pick Shahid or Rooza using the arrows or character buttons. Drag to rotate, and choose Close-up
               to zoom in on the character's face. The name you type floats above their head. Enter opens the museum hall.
             </p>
           </div>

@@ -1,4 +1,4 @@
-export type PersonId = "kai" | "mira";
+export type PersonId = "shahid" | "rooza";
 export type HeightId = "short" | "average" | "tall";
 
 export type CategoryId =
@@ -7,7 +7,6 @@ export type CategoryId =
   | "eyes"
   | "brows"
   | "shirt"
-  | "waistcoat"
   | "top"
   | "trousers"
   | "shoes";
@@ -64,19 +63,19 @@ export const eyeSwatches: Swatch[] = [
   { id: "dark", label: "Dark", color: "#1a1a1a" },
 ];
 
-export const kaiHairStyles = [
+export const shahidHairStyles = [
   { id: "crop", label: "Crop" },
   { id: "side", label: "Side" },
   { id: "wavy", label: "Wavy" },
 ];
 
-export const miraHairStyles = [
+export const roozaHairStyles = [
   { id: "long", label: "Long" },
   { id: "bob", label: "Bob" },
   { id: "pony", label: "Tie" },
 ];
 
-export const kaiShirts: Swatch[] = [
+export const shahidShirts: Swatch[] = [
   { id: "teal", label: "Teal", color: "#2f6f73" },
   { id: "white", label: "White", color: "#f4f1ea" },
   { id: "navy", label: "Navy", color: "#243456" },
@@ -84,7 +83,7 @@ export const kaiShirts: Swatch[] = [
   { id: "cream", label: "Cream", color: "#efe4d0" },
 ];
 
-export const kaiVests: Swatch[] = [
+export const shahidVests: Swatch[] = [
   { id: "taupe", label: "Taupe", color: "#8d7f6c" },
   { id: "charcoal", label: "Charcoal", color: "#3e4450" },
   { id: "navy", label: "Navy", color: "#2c3c58" },
@@ -92,14 +91,14 @@ export const kaiVests: Swatch[] = [
   { id: "none", label: "None", color: "#f3eee6", slash: true },
 ];
 
-export const kaiTrousers: Swatch[] = [
+export const shahidTrousers: Swatch[] = [
   { id: "slate", label: "Slate", color: "#4d5562" },
   { id: "navy", label: "Navy", color: "#2a3346" },
   { id: "black", label: "Black", color: "#242424" },
   { id: "brown", label: "Brown", color: "#5c4636" },
 ];
 
-export const miraTops: Swatch[] = [
+export const roozaTops: Swatch[] = [
   { id: "cream", label: "Cream", color: "#efe6d4" },
   { id: "white", label: "White", color: "#f7f5f0" },
   { id: "sage", label: "Sage", color: "#c5c8b4" },
@@ -107,12 +106,7 @@ export const miraTops: Swatch[] = [
   { id: "blush", label: "Blush", color: "#e4cfc4" },
 ];
 
-export const miraTrousers: Swatch[] = [
-  { id: "rust", label: "Rust", color: "#a85a3a" },
-  { id: "black", label: "Black", color: "#2a2422" },
-  { id: "navy", label: "Navy", color: "#2c3a4e" },
-  { id: "cream", label: "Cream", color: "#e6d9c4" },
-];
+
 
 export const shoeSwatches: Swatch[] = [
   { id: "brown", label: "Brown", color: "#6b4632" },
@@ -128,15 +122,14 @@ const byId = (list: Swatch[]) =>
 export const skinHex = byId(skinSwatches);
 export const hairHex = byId(hairColors);
 export const eyeHex = byId(eyeSwatches);
-export const shirtHex = byId(kaiShirts);
-export const vestHex = byId(kaiVests);
-export const kaiTrouserHex = byId(kaiTrousers);
-export const topHex = byId(miraTops);
-export const miraTrouserHex = byId(miraTrousers);
+export const shirtHex = byId(shahidShirts);
+export const vestHex = byId(shahidVests);
+export const shahidTrouserHex = byId(shahidTrousers);
+export const topHex = byId(roozaTops);
 export const shoeHex = byId(shoeSwatches);
 
 export function defaultLook(person: PersonId, name = ""): Look {
-  if (person === "mira") {
+  if (person === "rooza") {
     return {
       person,
       height: "average",
@@ -147,14 +140,14 @@ export function defaultLook(person: PersonId, name = ""): Look {
       brows: "black",
       top: "cream",
       vest: "none",
-      trousers: "rust",
+      trousers: "none",
       shoes: "brown",
       name,
     };
   }
 
   return {
-    person: "kai",
+    person: "shahid",
     height: "average",
     skin: "original",
     hairStyle: "wavy",
@@ -170,14 +163,13 @@ export function defaultLook(person: PersonId, name = ""): Look {
 }
 
 export function categoriesFor(person: PersonId): { id: CategoryId; label: string }[] {
-  if (person === "kai") {
+  if (person === "shahid") {
     return [
       { id: "skin", label: "Skin" },
       { id: "hair", label: "Hair" },
       { id: "eyes", label: "Eyes" },
       { id: "brows", label: "Brows" },
       { id: "shirt", label: "Shirt" },
-      { id: "waistcoat", label: "Waistcoat" },
       { id: "trousers", label: "Trousers" },
       { id: "shoes", label: "Shoes" },
     ];
@@ -189,7 +181,6 @@ export function categoriesFor(person: PersonId): { id: CategoryId; label: string
     { id: "eyes", label: "Eyes" },
     { id: "brows", label: "Brows" },
     { id: "top", label: "Top" },
-    { id: "trousers", label: "Trousers" },
     { id: "shoes", label: "Shoes" },
   ];
 }
@@ -206,8 +197,6 @@ export function sectionTitle(category: CategoryId) {
       return "Brows";
     case "shirt":
       return "Shirt";
-    case "waistcoat":
-      return "Waistcoat";
     case "top":
       return "Top";
     case "trousers":
@@ -223,7 +212,7 @@ export function readLook(raw: string | null): Look | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<Look>;
-    if (value.person !== "kai" && value.person !== "mira") return null;
+    if (value.person !== "shahid" && value.person !== "rooza") return null;
     return { ...defaultLook(value.person), ...value, person: value.person };
   } catch {
     return null;

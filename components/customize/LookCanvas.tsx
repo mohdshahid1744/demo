@@ -29,10 +29,9 @@ function getMaterialKey(name: string): string {
   if (n.includes("hair")) return "hair";
   if (n.includes("skin")) return "skin";
   if (n.includes("iris")) return "eyes";
-  if (n.includes("waistcoat")) return "waistcoat";
   if (n.includes("shirt")) return "shirt";
   if (n.includes("top")) return "top";
-  if (n.includes("trousers") || n.includes("pants")) return "trousers";
+  if (n.includes("trousers") || n.includes("pants") || n.includes("bottom")) return "trousers";
   if (n.includes("shoe") || n.includes("boot")) return "shoes";
 
   return n.replace(/\.\d+$/, "");
@@ -157,6 +156,7 @@ function Character({
       material: THREE.Material;
       key: string;
       original?: THREE.Color;
+      originalMap?: THREE.Texture | null;
     }[] = [];
   
     object.traverse((child) => {
@@ -171,6 +171,7 @@ function Character({
           original: hasColor(material)
             ? material.color.clone()
             : undefined,
+          originalMap: (material as THREE.MeshStandardMaterial).map ?? null,
         });
   
         return material;
@@ -290,11 +291,24 @@ useEffect(() => {
     });
   }, [scene]);
   useEffect(() => {
-    materials.forEach(({ material, key, original }) => {
+    materials.forEach(({ material, key, original, originalMap }) => {
       if (!original || !hasColor(material)) return;
+      const colored = material as THREE.MeshStandardMaterial;
       material.color.copy(original);
+      colored.map = originalMap ?? null;
+
       const selected = colors[key as MaterialKey];
-      if (selected) material.color.set(selected);
+      if (selected) {
+        material.color.set(selected);
+
+        // The male trousers/shoes textures are baked in very dark colours.
+        // Removing only their base-colour map lets the chosen swatch show
+        // accurately; any normal/roughness maps remain untouched.
+        if (key === "trousers" || key === "shoes") {
+          colored.map = null;
+        }
+      }
+      colored.needsUpdate = true;
     });
     invalidate();
   }, [colors, materials, invalidate]);

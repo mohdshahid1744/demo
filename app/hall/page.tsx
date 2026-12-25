@@ -57,7 +57,7 @@ export default function HallPage() {
 
   const name =
     look.name.trim() ||
-    (look.person === "kai" ? "Kai" : "Mira");
+    (look.person === "shahid" ? "Shahid" : "Rooza");
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[#f6f1e8]">
