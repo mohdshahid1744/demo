@@ -9,12 +9,40 @@ export const MUSEUM_STORY = {
     music: null as string | null,
     voice: null as string | null,
     memories: [
-      { title:"The first conversation", date:"", photo:"/photos/photo1.png", message:"Every story starts somewhere. Ours started with a conversation I never wanted to end.", letter:"I wish I could go back to that first conversation and tell myself just how much you would come to mean to me." },
-      { title:"The day we met", date:"", photo:"/photos/photo1.png", message:"A moment that made all the ordinary days afterward feel a little different.", letter:"I still love remembering the first time we met. The smallest details became my favourite memories." },
-      { title:"Our favourite memories", date:"", photo:"/photos/photo1.png", message:"The little things are sometimes the biggest memories.", letter:"The places we went matter, but the best part of every place was being there with you." },
-      { title:"Our funniest moments", date:"", photo:"/photos/photo1.png", message:"Life feels lighter when we can laugh together.", letter:"Thank you for the laughs, silly jokes, and moments when neither of us could stop smiling." },
-      { title:"Our future together", date:"", photo:"/photos/photo1.png", message:"This museum isn't finished. There are so many memories we haven't made yet.", letter:"If I could live my life again, I would still look for you in every version of it." },
-    ],
+      {
+        title: "Our first ramen date 🍜❤️",
+        date: "",
+        photo: "/photos/photo1.jpg",
+        message: "Our first cafe visit! Came for ramen, left with a bigger craving… for you. 😂❤️",
+        letter: "That ramen bowl was delicious, but you were definitely my favourite part of the visit. 🍜❤️ Who knew sharing a bowl of ramen would give me a memory I'd want to relive a thousand times? Next time, more ramen, more laughs, and definitely more time with you. 🥰"
+      },
+      {
+        title: "The day we met",
+        date: "",
+        photo: "/photos/photo2.jpeg",
+        message: "Our first meeting, and you were already taking care of my tea bill. I guess I found my favourite sponsor that day. 😂❤️",
+        letter: "I still remember you waiting for your mom to pay my tea bill. Who knew that such a small moment would become such a special memory? I came for tea, but somehow left with the beginning of my favourite love story. ❤️"
+      },      
+      {
+        title: "Our favourite memories",
+        date: "",
+        photo: "/photos/photo3.jpeg",
+        message: "If I could freeze one chapter of my life forever, it would be our Bangalore days. Every moment with you felt like a dream I never wanted to wake up from.",
+        letter: "My favourite memories are every moment we shared in Bangalore. Those days were everything I had ever dreamed of experiencing with you. Every hug, kiss, laugh, and little moment felt magical. If I could freeze one chapter of my life forever, it would be those days with you. Bangalore wasn't special because of the place, but because I had you beside me. ❤️"      },
+        {
+          title: "Our funniest moments",
+          date: "",
+          photo: "/photos/photo6.jpeg",
+          message: "A little gossip, endless laughter, and my favourite person beside me. ❤️",
+          letter: "I love those moments when we gossip about everything and laugh like there's no tomorrow. It's never really about what we're talking about; it's about sharing those silly little moments with you. I could do that with you forever. ❤️"
+        },
+        {
+          title: "Our future together",
+          date: "",
+          photo: "/photos/photo5.jpeg",
+          message: "Of all the moments waiting for us, I think the day I see you walking towards me as my bride will be my favourite. ❤️",
+          letter: "I dream of all the little things waiting for us: our adventures, silly fights, endless hugs, and building a life together. But more than anything, I can't wait for the day I see you in your bridal dress, knowing that we're finally beginning our forever together. Just you and me, choosing each other for a lifetime. ❤️"
+        }    ],
   };
   export type MuseumZone="museum"|"garden"|"proposal";
   export type CinemaState={playing:boolean;offset:number;startedAt:number};

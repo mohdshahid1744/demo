@@ -10,8 +10,8 @@ import {
 } from "react";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, RoundedBox, useGLTF, useTexture } from "@react-three/drei";
-
+import { Html, RoundedBox, useGLTF, useTexture,useVideoTexture} from "@react-three/drei";
+import RealisticRose from "@/components/hall/RealisticRose";
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
@@ -28,7 +28,18 @@ import { applySwingVisual, emptySwing, receiveSwing, updateSwing, type SwingRef 
 import TouchJoystick, { resetJoystick, useTouchControls, type JoystickInput } from "./TouchJoystick";
 import { MuseumLighting, type Accent } from "./MuseumLighting";
 import { AvatarContactShadow, MuseumSurfaces, SurfaceMaterial } from "./MuseumSurfaces";
-const PHOTOS = MUSEUM_STORY.memories.map(m=>m.photo);
+// Five frames are interactive story memories. The remaining seven are photo-only frames.
+const MEMORY_PHOTOS = MUSEUM_STORY.memories.slice(0, 5).map((memory) => memory.photo);
+const PHOTO_ONLY_PHOTOS = [
+  "/photos/photo7.jpeg",
+  "/photos/photo8.jpeg",
+  "/photos/photo9.jpeg",
+  "/photos/photo10.jpeg",
+  "/photos/photo12.jpeg",
+  "/photos/photo13.jpeg",
+  "/photos/photo14.jpeg",
+];
+const FRAME_PHOTOS = [...MEMORY_PHOTOS, ...PHOTO_ONLY_PHOTOS];
 
 const MOVEMENT_KEYS = [
   "KeyW", "KeyA", "KeyS", "KeyD",
@@ -50,13 +61,33 @@ function PhotoFrame({
 }) {
   const texture = useTexture(src);
 
-  texture.colorSpace = THREE.SRGBColorSpace;
+  const photoTexture = useMemo(() => {
+    const t = texture.clone();
 
-  const image = texture.image as { width: number; height: number };
-  const aspect = image.width / Math.max(1, image.height);
+    t.colorSpace = THREE.SRGBColorSpace;
 
-  const width = Math.min(2, 1.5 * aspect);
-  const height = width / aspect;
+    const image = t.image as { width: number; height: number };
+    const imageAspect = image.width / Math.max(1, image.height);
+
+    // Inner photograph area
+    const photoWidth = 2.12;
+    const photoHeight = 1.62;
+    const frameAspect = photoWidth / photoHeight;
+
+    // Cover the complete frame without stretching
+    if (imageAspect > frameAspect) {
+      const repeatX = frameAspect / imageAspect;
+      t.repeat.set(repeatX, 1);
+      t.offset.set((1 - repeatX) / 2, 0);
+    } else {
+      const repeatY = imageAspect / frameAspect;
+      t.repeat.set(1, repeatY);
+      t.offset.set(0, (1 - repeatY) / 2);
+    }
+
+    t.needsUpdate = true;
+    return t;
+  }, [texture]);
 
   return (
     <group
@@ -69,26 +100,55 @@ function PhotoFrame({
       }}
     >
       {/* Wooden frame */}
-      <RoundedBox args={[2.35,1.85,.105]} radius={.024} smoothness={3} castShadow receiveShadow>
-        <SurfaceMaterial kind="wood" color="#785037" roughness={.48}/>
+      <RoundedBox
+        args={[2.35, 1.85, 0.105]}
+        radius={0.024}
+        smoothness={3}
+        castShadow
+        receiveShadow
+      >
+        <SurfaceMaterial kind="wood" color="#785037" roughness={0.48} />
       </RoundedBox>
-      {[-1.105,1.105].map(x=><mesh key={x} position={[x,0,.061]} receiveShadow>
-        <boxGeometry args={[.025,1.72,.022]}/><meshStandardMaterial color="#b39a6c" metalness={.65} roughness={.37}/>
-      </mesh>)}
-      {[-.855,.855].map(y=><mesh key={y} position={[0,y,.061]} receiveShadow>
-        <boxGeometry args={[2.23,.025,.022]}/><meshStandardMaterial color="#b39a6c" metalness={.65} roughness={.37}/>
-      </mesh>)}
 
-      {/* Cream border */}
+      {/* Gold frame details */}
+      {[-1.105, 1.105].map(x => (
+        <mesh key={x} position={[x, 0, 0.061]} receiveShadow>
+          <boxGeometry args={[0.025, 1.72, 0.022]} />
+          <meshStandardMaterial
+            color="#b39a6c"
+            metalness={0.65}
+            roughness={0.37}
+          />
+        </mesh>
+      ))}
+
+      {[-0.855, 0.855].map(y => (
+        <mesh key={y} position={[0, y, 0.061]} receiveShadow>
+          <boxGeometry args={[2.23, 0.025, 0.022]} />
+          <meshStandardMaterial
+            color="#b39a6c"
+            metalness={0.65}
+            roughness={0.37}
+          />
+        </mesh>
+      ))}
+
+      {/* Cream backing */}
       <mesh position={[0, 0, 0.058]} receiveShadow>
         <boxGeometry args={[2.18, 1.68, 0.025]} />
         <meshStandardMaterial color="#faf3e6" />
       </mesh>
 
-      {/* Actual photograph */}
+      {/* Full-size photograph */}
       <mesh position={[0, 0, 0.075]} receiveShadow>
-        <planeGeometry args={[width, height]} />
-        <meshStandardMaterial map={texture} roughness={.77} emissiveMap={texture} emissive="#ffffff" emissiveIntensity={.13}/>
+        <planeGeometry args={[2.12, 1.62]} />
+        <meshStandardMaterial
+          map={photoTexture}
+          roughness={0.77}
+          emissiveMap={photoTexture}
+          emissive="#ffffff"
+          emissiveIntensity={0.13}
+        />
       </mesh>
     </group>
   );
@@ -149,7 +209,7 @@ const GARDEN_DOORS:Solid[]=[
 ];
 const FINAL_LIFT:Solid={x:32,z:6.57,w:3.30,d:.46,h:3.98};
 const SEAT_HEIGHT = 0.50;
-const TV_PHOTO = "/photos/photo1.png";
+const TV_PHOTO = "/photos/video.mp4";
 const STAND_POINT = { x: SOFA.x, z: SOFA.z - 1.35 };
 const SEAT_OFFSETS = [-0.94, 0, 0.94];
 const SPAWN_X = [0, -1.35, 1.35, 2.7];
@@ -613,13 +673,9 @@ function ReactionProps({rig, reactions, id}: {rig:GestureRig; reactions:Reaction
     <span className="whitespace-nowrap rounded-full border border-[#e2c49e] bg-[#fff8eb] px-3 py-1.5 text-sm font-semibold text-[#30271e] shadow-lg">{label[2]} {label[1]}</span>
   </Html>}
   <group ref={root} visible={false}>
-    <group ref={flower}>
-      <mesh position={[0,.09,0]}><cylinderGeometry args={[.009,.009,.25,8]}/><meshStandardMaterial color="#477044"/></mesh>
-      {[0,1,2,3,4,5].map(i=><mesh key={i} position={[Math.cos(i*Math.PI/3)*.035,.235+Math.sin(i*Math.PI/3)*.02,Math.sin(i*Math.PI/3)*.035]}>
-        <sphereGeometry args={[.04,12,8]}/><meshStandardMaterial color={i%2?"#d84959":"#9c263c"}/>
-      </mesh>)}
-      <mesh position={[.035,.105,0]} rotation={[0,0,-.7]} scale={[.035,.07,.01]}><sphereGeometry args={[1,10,8]}/><meshStandardMaterial color="#4e834d"/></mesh>
-    </group>
+  <group ref={flower}>
+  <RealisticRose />
+</group>
     <group ref={ring}>
       <mesh><boxGeometry args={[.135,.065,.13]}/><meshStandardMaterial color="#721e35" roughness={.8}/></mesh>
       <mesh position={[0,.077,-.065]} rotation={[-.38,0,0]}><boxGeometry args={[.135,.09,.028]}/><meshStandardMaterial color="#721e35"/></mesh>
@@ -779,8 +835,8 @@ const PHOTO_POINTS:ExplorePoint[]=PHOTO_SLOTS.map(({position,rotation},i)=>({
   id:"photo-"+i,
   x:position[0]+Math.sin(rotation)*.65,
   z:position[2]+Math.cos(rotation)*.65,
-  memory:i%PHOTOS.length,
-  label:MUSEUM_STORY.memories[i%PHOTOS.length].title,
+  ...(i < 5 ? { memory: i } : {}),
+  label: i < 5 ? MUSEUM_STORY.memories[i].title : "View photo",
 }));
 const GALLERY_ACCENTS:Accent[]=[
   ...PHOTO_SLOTS.map(({position,rotation},i):Accent=>({
@@ -944,112 +1000,226 @@ function TreasureDisplay({
   );
 }
 
+
 // LOUNGE / TV AREA
-function Lounge({ playing,cinema,sound,onEnded }: { playing: boolean;cinema:CinemaState;sound:boolean;onEnded:()=>void }) {
-  const photo = useTexture(TV_PHOTO);
-  photo.colorSpace = THREE.SRGBColorSpace;
-
-  const image = photo.image as { width: number; height: number };
-  const aspect = image.width / Math.max(1, image.height);
-  const photoWidth = Math.min(2.68, 1.51 * aspect);
-  const photoHeight = photoWidth / aspect;
-
+function Lounge({
+  playing,
+  cinema,
+  sound,
+  onEnded,
+}: {
+  playing: boolean;
+  cinema: CinemaState;
+  sound: boolean;
+  onEnded: () => void;
+}) {
   const fabric = "#b3a18a";
   const cushions = "#d2c3af";
   const walnut = "#533a2b";
 
+  // Load the actual MP4 video for the TV screen
+  const videoTexture = useVideoTexture("/photos/video.mp4", {
+    muted: !sound,
+    loop: true,
+    start: false,
+    playsInline: true,
+    crossOrigin: "anonymous",
+  });
+
+  // Start and stop playback when the character sits or leaves
+  useEffect(() => {
+    const video = videoTexture.image as HTMLVideoElement;
+
+    if (playing) {
+      video.muted = !sound;
+      video.play().catch((error) => {
+        console.warn("TV video playback was blocked:", error);
+      });
+    } else {
+      video.pause();
+      video.currentTime = 0;
+    }
+  }, [playing, sound, videoTexture]);
+
   return (
     <group>
       {/* Rug underneath the lounge */}
-      <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[SOFA.x, 0.028, 2.65]}>
+      <mesh
+        receiveShadow
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[SOFA.x, 0.028, 2.65]}
+      >
         <planeGeometry args={[4.25, 5.85]} />
-        <SurfaceMaterial kind="fabric" color="#a9977d"/>
-      </mesh>
-      <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[SOFA.x, 0.031, 2.65]}>
-        <planeGeometry args={[4.00, 5.60]} />
-        <SurfaceMaterial kind="fabric" color="#e3d6c2"/>
+        <SurfaceMaterial kind="fabric" color="#a9977d" />
       </mesh>
 
-      {/* Warm cinema wall wash, without extra shadow-map renders. */}
-      {[6.35,10.65].map(x=><group key={x} position={[x,2.55,6.61]}>
-        <RoundedBox args={[.40,.20,.14]} radius={.035}><meshStandardMaterial color="#ad8f62" metalness={.68} roughness={.38}/></RoundedBox>
-        <mesh position={[0,-.09,-.035]}><boxGeometry args={[.31,.04,.09]}/><meshBasicMaterial color="#ffe5ba" toneMapped={false}/></mesh>
-        <pointLight position={[0,-.16,-.19]} intensity={playing?1.4:7} distance={4.4} color="#ffd6a1" decay={2}/>
-      </group>)}
-      {/* Sofa — faces negative Z, toward the television. */}
+      <mesh
+        receiveShadow
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[SOFA.x, 0.031, 2.65]}
+      >
+        <planeGeometry args={[4.00, 5.60]} />
+        <SurfaceMaterial kind="fabric" color="#e3d6c2" />
+      </mesh>
+
+      {/* Warm cinema wall wash */}
+      {[6.35, 10.65].map((x) => (
+        <group key={x} position={[x, 2.55, 6.61]}>
+          <RoundedBox args={[0.40, 0.20, 0.14]} radius={0.035}>
+            <meshStandardMaterial
+              color="#ad8f62"
+              metalness={0.68}
+              roughness={0.38}
+            />
+          </RoundedBox>
+
+          <mesh position={[0, -0.09, -0.035]}>
+            <boxGeometry args={[0.31, 0.04, 0.09]} />
+            <meshBasicMaterial color="#ffe5ba" toneMapped={false} />
+          </mesh>
+
+          <pointLight
+            position={[0, -0.16, -0.19]}
+            intensity={playing ? 1.4 : 7}
+            distance={4.4}
+            color="#ffd6a1"
+            decay={2}
+          />
+        </group>
+      ))}
+
+      {/* Sofa */}
       <group position={[SOFA.x, 0, SOFA.z]}>
-        <RoundedBox castShadow receiveShadow args={[3.12, 0.29, 1.04]} radius={0.085}
-          smoothness={4} position={[0, 0.22, 0]}>
-          <SurfaceMaterial kind="fabric" color={fabric}/>
+        <RoundedBox
+          castShadow receiveShadow
+          args={[3.12, 0.29, 1.04]}
+          radius={0.085}
+          smoothness={4}
+          position={[0, 0.22, 0]}
+        >
+          <SurfaceMaterial kind="fabric" color={fabric} />
         </RoundedBox>
 
-        {/* Three individual seat cushions, seat top = 0.50 m */}
+        {/* Three seat cushions */}
         {[-0.94, 0, 0.94].map((x) => (
-          <RoundedBox castShadow receiveShadow key={x} args={[0.91, 0.15, 0.78]}
-            radius={0.065} smoothness={4} position={[x, 0.425, -0.13]}>
-            <SurfaceMaterial kind="fabric" color={cushions}/>
+          <RoundedBox
+            castShadow receiveShadow
+            key={x}
+            args={[0.91, 0.15, 0.78]}
+            radius={0.065}
+            smoothness={4}
+            position={[x, 0.425, -0.13]}
+          >
+            <SurfaceMaterial kind="fabric" color={cushions} />
           </RoundedBox>
         ))}
 
         {/* Back cushions */}
         {[-0.94, 0, 0.94].map((x) => (
-          <RoundedBox castShadow receiveShadow key={x} args={[0.93, 0.62, 0.27]}
-            radius={0.085} smoothness={4}
-            rotation={[-0.09, 0, 0]} position={[x, 0.73, 0.40]}>
-            <SurfaceMaterial kind="fabric" color={fabric}/>
+          <RoundedBox
+            castShadow receiveShadow
+            key={x}
+            args={[0.93, 0.62, 0.27]}
+            radius={0.085}
+            smoothness={4}
+            rotation={[-0.09, 0, 0]}
+            position={[x, 0.73, 0.40]}
+          >
+            <SurfaceMaterial kind="fabric" color={fabric} />
           </RoundedBox>
         ))}
 
         {/* Armrests */}
         {[-1.47, 1.47].map((x) => (
-          <RoundedBox castShadow receiveShadow key={x} args={[0.26, 0.55, 1.07]}
-            radius={0.09} smoothness={4} position={[x, 0.46, 0]}>
-            <SurfaceMaterial kind="fabric" color={fabric}/>
+          <RoundedBox
+            castShadow receiveShadow
+            key={x}
+            args={[0.26, 0.55, 1.07]}
+            radius={0.09}
+            smoothness={4}
+            position={[x, 0.46, 0]}
+          >
+            <SurfaceMaterial kind="fabric" color={fabric} />
           </RoundedBox>
         ))}
 
         {/* Timber legs */}
         {[-1.32, 1.32].flatMap((x) =>
           [-0.37, 0.37].map((z) => (
-            <mesh castShadow receiveShadow key={`${x}-${z}`} position={[x, 0.065, z]}>
+            <mesh
+              castShadow receiveShadow
+              key={`${x}-${z}`}
+              position={[x, 0.065, z]}
+            >
               <boxGeometry args={[0.11, 0.13, 0.11]} />
-              <SurfaceMaterial kind="wood" color={walnut}/>
+              <SurfaceMaterial kind="wood" color={walnut} />
             </mesh>
           ))
         )}
 
-        {/* Accent pillows, leaving the middle seat clear */}
+        {/* Accent pillows */}
         {[-1.11, 1.11].map((x) => (
-          <RoundedBox castShadow receiveShadow key={x} args={[0.40, 0.40, 0.15]}
-            radius={0.065} smoothness={4}
+          <RoundedBox
+            castShadow receiveShadow
+            key={x}
+            args={[0.40, 0.40, 0.15]}
+            radius={0.065}
+            smoothness={4}
             position={[x, 0.73, 0.15]}
-            rotation={[-0.18, 0, x < 0 ? -0.15 : 0.15]}>
-            <SurfaceMaterial kind="fabric" color="#53695e"/>
+            rotation={[-0.18, 0, x < 0 ? -0.15 : 0.15]}
+          >
+            <SurfaceMaterial kind="fabric" color="#53695e" />
           </RoundedBox>
         ))}
       </group>
 
-      {/* Television and wooden media console. Screen faces +Z. */}
+      {/* Television and wooden media console */}
       <group position={[TV_CONSOLE.x, 0, TV_CONSOLE.z]}>
-        <RoundedBox castShadow receiveShadow args={[3.15, 0.49, 0.58]} radius={0.035}
-          smoothness={3} position={[0, 0.36, 0]}>
-          <SurfaceMaterial kind="wood" color={walnut}/>
+        {/* Wooden console */}
+        <RoundedBox
+          castShadow receiveShadow
+          args={[3.15, 0.49, 0.58]}
+          radius={0.035}
+          smoothness={3}
+          position={[0, 0.36, 0]}
+        >
+          <SurfaceMaterial kind="wood" color={walnut} />
         </RoundedBox>
+
+        {/* Console doors */}
         {[-1.03, 0, 1.03].map((x) => (
           <group key={x} position={[x, 0.36, 0.302]}>
             <mesh castShadow receiveShadow>
               <boxGeometry args={[0.98, 0.40, 0.023]} />
-              <SurfaceMaterial kind="wood" color="#76533d" roughness={.57}/>
+              <SurfaceMaterial
+                kind="wood"
+                color="#76533d"
+                roughness={0.57}
+              />
             </mesh>
-            <mesh castShadow receiveShadow position={[0.34, 0.03, 0.026]}>
+
+            <mesh
+              castShadow receiveShadow
+              position={[0.34, 0.03, 0.026]}
+            >
               <boxGeometry args={[0.09, 0.018, 0.022]} />
-              <meshStandardMaterial color="#d2ad6e" metalness={0.6} roughness={0.28} />
+              <meshStandardMaterial
+                color="#d2ad6e"
+                metalness={0.6}
+                roughness={0.28}
+              />
             </mesh>
           </group>
         ))}
+
+        {/* Console legs */}
         {[-1.28, 1.28].flatMap((x) =>
           [-0.21, 0.21].map((z) => (
-            <mesh castShadow receiveShadow key={`${x}-${z}`} position={[x, 0.06, z]}>
+            <mesh
+              castShadow receiveShadow
+              key={`${x}-${z}`}
+              position={[x, 0.06, z]}
+            >
               <boxGeometry args={[0.10, 0.12, 0.10]} />
               <meshStandardMaterial color="#30251d" />
             </mesh>
@@ -1059,45 +1229,64 @@ function Lounge({ playing,cinema,sound,onEnded }: { playing: boolean;cinema:Cine
         {/* TV stand */}
         <mesh castShadow receiveShadow position={[0, 0.64, 0]}>
           <boxGeometry args={[0.80, 0.07, 0.34]} />
-          <meshStandardMaterial color="#1b1b1b" metalness={0.28} roughness={0.45} />
+          <meshStandardMaterial
+            color="#1b1b1b"
+            metalness={0.28}
+            roughness={0.45}
+          />
         </mesh>
+
         <mesh castShadow receiveShadow position={[0, 0.72, 0]}>
           <boxGeometry args={[0.24, 0.19, 0.12]} />
           <meshStandardMaterial color="#222222" />
         </mesh>
 
-        {/* 16:9 TV chassis and black screen */}
-        <RoundedBox castShadow receiveShadow args={[2.80, 1.63, 0.11]} radius={0.035}
-          smoothness={4} position={[0, 1.615, 0]}>
-          <meshStandardMaterial color="#17191a" roughness={0.27} />
+        {/* TV chassis */}
+        <RoundedBox
+          castShadow receiveShadow
+          args={[2.80, 1.63, 0.11]}
+          radius={0.035}
+          smoothness={4}
+          position={[0, 1.615, 0]}
+        >
+          <meshStandardMaterial
+            color="#17191a"
+            roughness={0.27}
+          />
         </RoundedBox>
-        <mesh position={[0, 1.615, 0.059]}>
+
+        {/* Actual MP4 video displayed on TV */}
+        <mesh position={[0, 1.615, 0.061]}>
           <planeGeometry args={[2.68, 1.51]} />
-          <meshBasicMaterial color={playing ? "#080808" : "#111619"} />
+          <meshBasicMaterial
+            map={videoTexture}
+            toneMapped={false}
+          />
         </mesh>
 
-        {/* TV displays a static photo only while the character is seated.
-            Later this mesh's map can be replaced with a VideoTexture. */}
+        {/* TV screen glow */}
         {playing && (
-          <>
-            <mesh position={[0, 1.615, 0.061]}>
-              <planeGeometry args={[photoWidth, photoHeight]} />
-              <meshBasicMaterial map={photo} toneMapped={false} />
-            </mesh>
-            <pointLight position={[0, 1.5, 0.65]}
-              color="#bde0ff" intensity={2.4} distance={4.4} />
-          </>
+          <pointLight
+            position={[0, 1.5, 0.65]}
+            color="#bde0ff"
+            intensity={2.4}
+            distance={4.4}
+          />
         )}
 
-        {playing&&<><CinemaSlideshow cinema={cinema} onEnded={onEnded}/><CinemaVideo cinema={cinema} sound={sound} onEnded={onEnded}/></>}
+        {/* No slideshow: only video.mp4 */}
+        {/* TV power indicator */}
         <mesh position={[1.28, 0.842, 0.062]}>
           <circleGeometry args={[0.013, 16]} />
-          <meshBasicMaterial color={playing ? "#8fe1b5" : "#c65b45"} />
+          <meshBasicMaterial
+            color={playing ? "#8fe1b5" : "#c65b45"}
+          />
         </mesh>
       </group>
     </group>
   );
 }
+
 
 // 3D MUSEUM
 function Museum({ onSelect, playing,cinema,sound,onEnded,onPoint,nearId }: {
@@ -1167,11 +1356,11 @@ function Museum({ onSelect, playing,cinema,sound,onEnded,onPoint,nearId }: {
 
       {/* Separate overhead fixtures do not extend the photo click target. */}
       {PHOTO_SLOTS.map((slot,i)=><TrackFixture key={"track-"+i} {...slot}/>)}
-      {/* Give every frame a unique key, even if images repeat. */}
+      {/* Five story memories followed by seven unique photo-only frames. */}
       {PHOTO_SLOTS.map((slot, i) => (
         <PhotoFrame
           key={`photo-${i}`}
-          src={PHOTOS[i % PHOTOS.length]}
+          src={FRAME_PHOTOS[i]}
           position={slot.position}
           rotation={slot.rotation}
           onSelect={()=>onSelect(PHOTO_POINTS[i])}
@@ -1362,12 +1551,12 @@ function useAvatarRig(look: Look) {
     // VRoid walk and seated pose tracks. Negative X-angle brings
     // the thighs forward (+Z in the avatar's own coordinate system).
     const definitions = [
-      ["J_Bip_L_UpperLeg", 1, 0.48, false, -1.50],
-      ["J_Bip_R_UpperLeg", -1, 0.48, false, -1.50],
-      ["J_Bip_L_LowerLeg", 1, 0.55, true, 1.42],
-      ["J_Bip_R_LowerLeg", -1, 0.55, true, 1.42],
-      ["J_Bip_L_UpperArm", -1, 0.28, false, -0.32],
-      ["J_Bip_R_UpperArm", 1, 0.28, false, -0.32],
+      ["J_Bip_L_UpperLeg", 1, 0.68, false, -1.50],
+      ["J_Bip_R_UpperLeg", -1, 0.68, false, -1.50],
+      ["J_Bip_L_LowerLeg", 1, 0.75, true, 1.42],
+      ["J_Bip_R_LowerLeg", -1, 0.75, true, 1.42],
+      ["J_Bip_L_UpperArm", -1, 0.48, false, -0.32],
+      ["J_Bip_R_UpperArm", 1, 0.48, false, -0.32],
       ["J_Bip_L_LowerArm", 1, 0, false, -0.81],
       ["J_Bip_R_LowerArm", -1, 0, false, -0.81],
     ] as const;
@@ -1700,7 +1889,7 @@ function Player({
       // The keyboard still runs at full speed. Partial joystick travel
       // gives a slower walk, and diagonal input never exceeds full speed.
       movementStrength = Math.min(1, Math.hypot(x,z));
-      const speed = (leading?1.45:2.6)*movementStrength;
+      const speed = (leading ? 2.2 : 3.2) * movementStrength;
       const beforeX = current.position.x;
       const beforeZ = current.position.z;
 
@@ -1726,15 +1915,13 @@ function Player({
       const nextYaw=current.rotation.y+shortest*(1-Math.exp(-12*dt));
       if(clear(current.position.x,current.position.z,nextYaw))current.rotation.y=nextYaw;
 
-      if (moving) phase.current += dt * 9 * movementStrength;
-    }
+      if (moving) phase.current += dt * 14 * movementStrength;    }
 
     if(walkingPair&&!leading){
       const synced=sharedPoses.current.get(visitorId);
       movementStrength=synced?.walk??0;
       moving=movementStrength>.01;
-      if(moving)phase.current+=dt*9*movementStrength;
-    }
+      if (moving) phase.current += dt * 14 * movementStrength;    }
     // Notify the HUD only when the interaction state changes.
     const loungeState: LoungeState = waitingForSeat.current
       ? "standing"
@@ -1754,7 +1941,7 @@ function Player({
     walkBlend.current = THREE.MathUtils.damp(
       walkBlend.current,
       moving ? movementStrength : 0,
-      10,
+      14,
       dt
     );
 
@@ -2282,6 +2469,11 @@ export default function HallCanvas({
       network.send({type:"memory",index:p.memory,pointId:p.id});
       return;
     }
+    if(p.id.startsWith("photo-")){
+      const photoIndex=Number(p.id.slice("photo-".length));
+      const photo=FRAME_PHOTOS[photoIndex];
+      if(photo){setSelectedPhoto(photo);return;}
+    }
     if(p.destination)network.send({type:"travel",zone:p.destination});
   };
   // Only open the local modal after the multiplayer server approves it.
@@ -2439,7 +2631,12 @@ export default function HallCanvas({
           <button className="rounded-full border px-2 py-1 text-xs" onClick={()=>network.send({type:"cinema",action:"restart"})}>Restart</button>
         </div>
       </div>}
-      {celebrating&&network.story.celebration&&[network.story.celebration.actorId,network.story.celebration.targetId].includes(session.id)&&<div className="pointer-events-none absolute inset-x-0 top-[26%] z-30 text-center text-3xl font-serif text-white drop-shadow-lg">♥ A new chapter begins ♥</div>}
+      {celebrating&&zone==="proposal"&&network.story.celebration&&[network.story.celebration.actorId,network.story.celebration.targetId].includes(session.id)&&<div className="pointer-events-none absolute inset-x-0 top-[20%] z-40 flex flex-col items-center px-4 text-center" style={{animation:"newYearWish 1s ease-out both"}}>
+        <style>{'@keyframes newYearWish{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}'}</style>
+        <div className="mb-3 text-4xl drop-shadow-lg">✨ 🎆 💖 🎆 ✨</div>
+        <h2 className="font-serif text-4xl font-semibold tracking-wide text-white drop-shadow-[0_3px_8px_rgba(0,0,0,0.8)] sm:text-5xl">Happy New Year, my love!</h2>
+        <p className="mt-3 max-w-xl font-serif text-lg italic text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] sm:text-2xl">Every new year is more beautiful with you. Here's to a lifetime of us. ❤️</p>
+      </div>}
       {/* Shared-room status */}
       
       {/* Reaction controls — available for every visitor. */}
@@ -2486,7 +2683,7 @@ export default function HallCanvas({
           </div>
           <p className="px-1 pt-2 text-xs text-[#756655]">Walk near a visitor to invite them.</p>
         </div>}
-        {network.reactionStatus && <div role="status" className="mt-2 max-w-full rounded-xl bg-[#fff8eb] px-3 py-2 text-right text-xs text-[#30271e] shadow-lg">{network.reactionStatus}</div>}
+        {/* {network.reactionStatus && <div role="status" className="mt-2 max-w-full rounded-xl bg-[#fff8eb] px-3 py-2 text-right text-xs text-[#30271e] shadow-lg">{network.reactionStatus}</div>} */}
         {network.ownReaction && <button type="button" onClick={()=>{keys.current.clear();resetJoystick(joystick);network.send({type:"cancelReaction"});}} disabled={network.ownReaction.kind==="carry"&&network.ownReaction.endAt!==null}
           className="mt-2 rounded-full bg-[#30271e] px-4 py-2 text-xs text-white shadow-lg disabled:opacity-60">{network.ownReaction.kind==="carry"&&network.ownReaction.endAt!==null?"Putting down…":"Stop "+reactionLabel(network.ownReaction.kind)}</button>}
       </div>
