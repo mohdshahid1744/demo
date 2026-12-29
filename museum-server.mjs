@@ -176,6 +176,26 @@ function clearAt(x,z) {
     return dx*dx+dz*dz>=.39*.39;
   });
 }
+function handleVoiceSignal(ws, player, msg) {
+  const targetId = msg.targetId;
+
+  if (typeof targetId !== "string" || targetId === player.id) return;
+
+  const targetSocket = socketFor(targetId);
+  if (!targetSocket || targetSocket.readyState !== WebSocket.OPEN) return;
+
+  const signal = msg.signal;
+  if (!signal || typeof signal !== "object") return;
+
+  // Only allow WebRTC signalling messages.
+  if (!["offer", "answer", "ice"].includes(signal.type)) return;
+
+  send(targetSocket, {
+    type: "voiceSignal",
+    fromId: player.id,
+    signal,
+  });
+}
 function clearPath(from,to) {
   for(let i=0;i<=8;i++){
     const t=i/8;
@@ -424,6 +444,29 @@ wss.on("connection", (ws, request) => {
       broadcast(roster());
       return;
     }
+        // WebRTC voice signalling between museum visitors
+        if (msg.type === "voiceSignal") {
+          const targetId = msg.targetId;
+          const signal = msg.signal;
+    
+          if (
+            typeof targetId !== "string" ||
+            targetId === player.id ||
+            !signal ||
+            typeof signal !== "object" ||
+            !["offer", "answer", "ice-candidate"].includes(signal.type)
+          ) return;
+    
+          const targetSocket = socketFor(targetId);
+          if (!targetSocket || targetSocket === ws) return;
+    
+          send(targetSocket, {
+            type: "voiceSignal",
+            from: player.id,
+            signal,
+          });
+          return;
+        }
 
     if (msg.type === "pose") {
       const now = Date.now();
@@ -473,6 +516,8 @@ wss.on("connection", (ws, request) => {
       handleStory(ws,player,msg);
     } else if (["react", "inviteReply", "cancelReaction"].includes(msg.type)) {
       handleReaction(ws, player, msg);
+    } else if (msg.type === "voiceSignal") {
+      handleVoiceSignal(ws, player, msg);
     } else if (msg.type === "reserveSeat") {
       if(active.has(player.id)||[...invites.values()].some(i=>i.from===player.id||i.to===player.id)){
         send(ws,{type:"seatResult",seat:null,reason:"Finish your reaction first."});return;

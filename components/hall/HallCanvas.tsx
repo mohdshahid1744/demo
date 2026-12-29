@@ -1615,7 +1615,8 @@ function Player({
   onLoungeState,
   slot,
   send,
-  seatResult, visitorId, reactions, onRigStatus, carryAvatars, onExplore, onZone, forcedPose, sharedPoses, viewerPosition, swingMotion,
+  seatResult, visitorId, reactions, onRigStatus, carryAvatars, onExplore, onZone, forcedPose, sharedPoses, viewerPosition,swingMotion,
+  micEnabled
 }: {
   look: Look;
   keys: { current: Set<string> };
@@ -1632,6 +1633,7 @@ function Player({
   forcedPose:{current:PlayerPose|null};sharedPoses:{current:Map<string,PlayerPose>};
   viewerPosition:{current:THREE.Vector3|null};
   swingMotion:SwingRef;
+  micEnabled: boolean;
 }) {
   const player = useRef<THREE.Group>(null);
   const swingVisual = useRef<THREE.Group>(null);
@@ -2058,6 +2060,7 @@ function Player({
         <group ref={body}>
           <primitive object={model} dispose={null} />
           <ReactionProps rig={gestureRig} reactions={reactions} id={visitorId} />
+          <VoiceBubble muted={!micEnabled} />
         </group>
       </group>
     </group>
@@ -2066,12 +2069,37 @@ function Player({
 
 // Render a remote visitor using the same model and the latest shared pose.
 // No camera or local keyboard controls are attached to remote avatars.
+function VoiceBubble({ muted }: { muted: boolean }) {
+  return (
+    <Html
+      position={[0, 2.35, 0]}
+      center
+      distanceFactor={7}
+      style={{ pointerEvents: "none" }}
+    >
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-lg">
+        {muted ? (
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#343434"/>
+            <path d="m17 9 5 6m0-6-5 6" stroke="#d33" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
+        ) : (
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="#343434"/>
+            <path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"
+              stroke="#343434" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
+        )}
+      </div>
+    </Html>
+  );
+}
 function RemotePlayer({
-  visitor, poses, reactions, carryAvatars, swingMotion,
+  visitor, poses, reactions, carryAvatars, swingMotion,micEnabled,
 }: {
   visitor: OnlinePlayer;
   poses: { current: Map<string, PlayerPose> };
-  reactions: ReactionRef; carryAvatars: CarryAvatars; swingMotion:SwingRef;
+  reactions: ReactionRef; carryAvatars: CarryAvatars; swingMotion:SwingRef;micEnabled: boolean;
 }) {
   const root = useRef<THREE.Group>(null);
   const swingVisual = useRef<THREE.Group>(null);
@@ -2146,6 +2174,7 @@ function RemotePlayer({
         <group ref={body}>
           <primitive object={model} dispose={null} />
           <ReactionProps rig={gestureRig} reactions={reactions} id={visitor.id} />
+          <VoiceBubble muted={!micEnabled} />
         </group>
         <Html position={[0, 1.95 * appearance.scale, 0]} center occlude
           distanceFactor={6} style={{ pointerEvents: "none" }}>
@@ -2191,7 +2220,20 @@ function useMuseumSession(look: Look) {
   const [notice, setNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
   const lookJSON = JSON.stringify(look);
-
+  type VoiceSignal = {
+    from: string;
+    signal: {
+      type: "offer" | "answer" | "ice-candidate";
+      sdp?: RTCSessionDescriptionInit;
+      candidate?: RTCIceCandidateInit;
+    };
+  };
+  
+  const [voiceSignals, setVoiceSignals] = useState<VoiceSignal[]>([]);
+  
+  const clearVoiceSignals = useCallback(() => {
+    setVoiceSignals([]);
+  }, []);
   const send = useCallback((message: object) => {
     const ws = socket.current;
     if (ws?.readyState !== WebSocket.OPEN) return false;
@@ -2324,6 +2366,13 @@ function useMuseumSession(look: Look) {
       } else if(msg.type==="travel"){
         forcedPose.current=msg.pose;
         poses.current.set(ownId,msg.pose);
+      } else if (msg.type === "voiceSignal") {
+        if (typeof msg.from === "string" && msg.signal) {
+          setVoiceSignals(current => [
+            ...current,
+            { from: msg.from, signal: msg.signal },
+          ]);
+        }
       } else if (msg.type === "poses") {
         receiveSwing(swingMotion,msg.swing,msg.serverNow);
         let someoneWatching = false;
@@ -2412,8 +2461,406 @@ function useMuseumSession(look: Look) {
     }, Math.max(0,ownReaction.endAt-Date.now())+150);
     return () => window.clearTimeout(timer);
   }, [ownReaction]);
-  return { session, status, poses, seatResult, send, retry, remoteWatching, notice, reactions, ownReaction, invite,
+  return { session, status,voiceSignals,clearVoiceSignals, poses, seatResult, send, retry, remoteWatching, notice, reactions, ownReaction, invite,
     reactionSupport, reactionStatus, requestReaction, waiting,story,forcedPose,openedMemory,swingMotion };
+}
+// ROBLOX-STYLE PROXIMITY VOICE CHAT
+function useProximityVoice(
+  session: Session | null,
+  network: ReturnType<typeof useMuseumSession>
+) {
+  const [micEnabled, setMicEnabled] = useState(true);
+  const [voiceStatus, setVoiceStatus] = useState<
+    "starting" | "ready" | "blocked"
+  >("starting");
+  const [remoteMics, setRemoteMics] = useState<Record<string, boolean>>({});
+  const micChannels = useRef(new Map<string, RTCDataChannel>());
+  const micOn = useRef(true);
+  const localStream = useRef<MediaStream | null>(null);
+  const peers = useRef(new Map<string, RTCPeerConnection>());
+  const pendingIce = useRef(
+    new Map<string, RTCIceCandidateInit[]>()
+  );
+
+  const audioContext = useRef<AudioContext | null>(null);
+
+  const audioNodes = useRef(
+    new Map<
+      string,
+      {
+        source: MediaStreamAudioSourceNode;
+        panner: PannerNode;
+      }
+    >()
+  );
+
+  // Automatically request microphone access when entering the museum.
+  useEffect(() => {
+    if (!session) return;
+
+    let cancelled = false;
+
+    setVoiceStatus("starting");
+    setMicEnabled(true);
+
+    async function startMicrophone() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Microphone access is unavailable.");
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          video: false,
+        });
+
+        if (cancelled) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
+        stream.getAudioTracks().forEach(track => {
+          track.enabled = true;
+        });
+
+        localStream.current = stream;
+        setVoiceStatus("ready");
+      } catch (error) {
+        console.warn("[Museum Voice] Microphone permission failed:", error);
+        setVoiceStatus("blocked");
+      }
+    }
+
+    startMicrophone();
+
+    return () => {
+      cancelled = true;
+
+      localStream.current?.getTracks().forEach(track => track.stop());
+      localStream.current = null;
+    };
+  }, [session?.id]);
+  useEffect(() => {
+    const unlock = () => {
+      audioContext.current?.resume().catch(() => {});
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+  // Create one WebRTC connection for each other visitor.
+  useEffect(() => {
+    if (!session || !localStream.current) return;
+
+    const created: RTCPeerConnection[] = [];
+
+    function createPeer(remoteId: string) {
+      const existing = peers.current.get(remoteId);
+      if (existing) return existing;
+
+      const pc = new RTCPeerConnection({
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+        ],
+      });
+
+      peers.current.set(remoteId, pc);
+      created.push(pc);
+
+      // Send our microphone audio.
+      localStream.current?.getAudioTracks().forEach(track => {
+        pc.addTrack(track, localStream.current!);
+      });
+
+      pc.onicecandidate = event => {
+        if (!event.candidate) return;
+
+        network.send({
+          type: "voiceSignal",
+          targetId: remoteId,
+          signal: {
+            type: "ice-candidate",
+            candidate: event.candidate.toJSON(),
+          },
+        });
+      };
+
+      // Receive the other visitor's voice.
+      pc.ontrack = event => {
+        const stream =
+          event.streams[0] ?? new MediaStream([event.track]);
+          const sink = new Audio();
+sink.muted = true; // Web Audio does the actual playback
+sink.srcObject = stream;
+sink.play().catch(() => {});
+
+        let context = audioContext.current;
+
+        if (!context) {
+          context = new AudioContext();
+          audioContext.current = context;
+        }
+
+        if (audioNodes.current.has(remoteId)) return;
+
+        const source = context.createMediaStreamSource(stream);
+        const panner = context.createPanner();
+
+        panner.panningModel = "HRTF";
+        panner.distanceModel = "inverse";
+        panner.refDistance = 1;
+        panner.maxDistance = 12;
+        panner.rolloffFactor = 1.4;
+
+        source.connect(panner);
+        panner.connect(context.destination);
+
+        audioNodes.current.set(remoteId, { source, panner });
+
+        context.resume().catch(() => {});
+      };
+      const channel = pc.createDataChannel("mic", { negotiated: true, id: 0 });
+      micChannels.current.set(remoteId, channel);
+      
+      channel.onopen = () => channel.send(micOn.current ? "on" : "off");
+      channel.onmessage = event => {
+        setRemoteMics(current => ({ ...current, [remoteId]: event.data === "on" }));
+      };
+      pc.onconnectionstatechange = () => {
+        if (
+          pc.connectionState === "failed" ||
+          pc.connectionState === "closed"
+        ) {
+          audioNodes.current.get(remoteId)?.source.disconnect();
+          audioNodes.current.get(remoteId)?.panner.disconnect();
+          audioNodes.current.delete(remoteId);
+        }
+      };
+
+      return pc;
+    }
+
+    const remotePlayers = session.players.filter(
+      player => player.id !== session.id
+    );
+
+    for (const visitor of remotePlayers) {
+      const pc = createPeer(visitor.id);
+
+      // Only one visitor creates the initial offer.
+      if (
+        session.id.localeCompare(visitor.id) < 0 &&
+        pc.signalingState === "stable"
+      ) {
+        pc.createOffer()
+          .then(offer => pc.setLocalDescription(offer))
+          .then(() => {
+            if (!pc.localDescription) return;
+
+            network.send({
+              type: "voiceSignal",
+              targetId: visitor.id,
+              signal: {
+                type: "offer",
+                sdp: pc.localDescription.toJSON(),
+              },
+            });
+          })
+          .catch(error => {
+            console.warn("[Museum Voice] Offer failed:", error);
+          });
+      }
+    }
+
+    return () => {
+      created.forEach(pc => pc.close());
+
+      for (const [id, pc] of peers.current) {
+        if (created.includes(pc)) {
+          peers.current.delete(id);
+          pendingIce.current.delete(id);
+        }
+      }
+
+      for (const [id, nodes] of audioNodes.current) {
+        if (!peers.current.has(id)) {
+          nodes.source.disconnect();
+          nodes.panner.disconnect();
+          audioNodes.current.delete(id);
+        }
+      }
+    };
+  }, [session?.id, session?.players, network.send, voiceStatus]);
+
+  // Process WebRTC offers, answers and ICE candidates.
+  useEffect(() => {
+    if (
+      !session ||
+      voiceStatus !== "ready" ||
+      !network.voiceSignals.length
+    ) return;
+
+    const signals = network.voiceSignals;
+    network.clearVoiceSignals();
+
+    async function processSignals() {
+      for (const item of signals) {
+        const pc = peers.current.get(item.from);
+        if (!pc) continue;
+
+        try {
+          const signal = item.signal;
+
+          if (signal.type === "offer" && signal.sdp) {
+            await pc.setRemoteDescription(
+              new RTCSessionDescription(signal.sdp)
+            );
+
+            const queued = pendingIce.current.get(item.from) ?? [];
+
+            for (const candidate of queued) {
+              await pc.addIceCandidate(new RTCIceCandidate(candidate));
+            }
+
+            pendingIce.current.delete(item.from);
+
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+
+            if (pc.localDescription) {
+              network.send({
+                type: "voiceSignal",
+                targetId: item.from,
+                signal: {
+                  type: "answer",
+                  sdp: pc.localDescription.toJSON(),
+                },
+              });
+            }
+          } else if (signal.type === "answer" && signal.sdp) {
+            await pc.setRemoteDescription(
+              new RTCSessionDescription(signal.sdp)
+            );
+
+            const queued = pendingIce.current.get(item.from) ?? [];
+
+            for (const candidate of queued) {
+              await pc.addIceCandidate(new RTCIceCandidate(candidate));
+            }
+
+            pendingIce.current.delete(item.from);
+          } else if (
+            signal.type === "ice-candidate" &&
+            signal.candidate
+          ) {
+            if (pc.remoteDescription) {
+              await pc.addIceCandidate(
+                new RTCIceCandidate(signal.candidate)
+              );
+            } else {
+              const queued = pendingIce.current.get(item.from) ?? [];
+              queued.push(signal.candidate);
+              pendingIce.current.set(item.from, queued);
+            }
+          }
+        } catch (error) {
+          console.warn("[Museum Voice] Signal processing failed:", error);
+        }
+      }
+    }
+
+    processSignals();
+  }, [
+    session?.id,
+    voiceStatus,
+    network.voiceSignals,
+    network.clearVoiceSignals,
+    network.send,
+  ]);
+
+  // Change the voice volume according to the distance between characters.
+  useEffect(() => {
+    if (!session) return;
+
+    const timer = window.setInterval(() => {
+      const own = network.poses.current.get(session.id);
+      if (!own) return;
+
+      for (const visitor of session.players) {
+        if (visitor.id === session.id) continue;
+
+        const remote = network.poses.current.get(visitor.id);
+        const nodes = audioNodes.current.get(visitor.id);
+
+        if (!remote || !nodes) continue;
+
+        const panner = nodes.panner;
+
+        panner.positionX.value = remote.x;
+        panner.positionY.value = 1.5;
+        panner.positionZ.value = remote.z;
+
+        // Listener follows our character.
+        const listener = audioContext.current?.listener;
+        if (!listener) continue;
+
+        listener.positionX.value = own.x;
+        listener.positionY.value = 1.5;
+        listener.positionZ.value = own.z;
+      }
+    }, 100);
+
+    return () => window.clearInterval(timer);
+  }, [session?.id, session?.players, network.poses]);
+
+  // Mic button: mute/unmute without disconnecting voice chat.
+  const toggleMic = useCallback(() => {
+    if (voiceStatus !== "ready") return;
+
+    const next = !micEnabled;
+
+    localStream.current?.getAudioTracks().forEach(track => {
+      track.enabled = next;
+    });
+
+    setMicEnabled(next);
+    micOn.current = next;
+    micChannels.current.forEach(channel => {
+      if (channel.readyState === "open") channel.send(next ? "on" : "off");
+    });
+    audioContext.current?.resume().catch(() => {});
+  }, [micEnabled, voiceStatus]);
+
+  useEffect(() => {
+    return () => {
+      peers.current.forEach(pc => pc.close());
+      peers.current.clear();
+
+      audioNodes.current.forEach(nodes => {
+        nodes.source.disconnect();
+        nodes.panner.disconnect();
+      });
+
+      audioNodes.current.clear();
+
+      audioContext.current?.close().catch(() => {});
+      audioContext.current = null;
+    };
+  }, []);
+
+  return {
+    micEnabled,
+    voiceStatus,
+    toggleMic,
+    remoteMics 
+  };
 }
 
 // MAIN CANVAS
@@ -2430,6 +2877,8 @@ export default function HallCanvas({
   const [loungeState, setLoungeState] = useState<LoungeState>("away");
   const network = useMuseumSession(look);
   const session = network.session;
+  
+  const proximityVoice = useProximityVoice(session, network);
   const [zone,setZone]=useState<MuseumZone>("museum");
   const [near,setNear]=useState<ExplorePoint|null>(null);
   const viewerPosition=useRef<THREE.Vector3|null>(null);
@@ -2592,25 +3041,30 @@ export default function HallCanvas({
           <SceneCapture capture={capture}/>
 
           <Player
-            key={session.id}
-            look={look}
-            keys={keys}
-            joystick={joystick}
-            interaction={interaction}
-            onLoungeState={setLoungeState}
-            slot={session.slot}
-            send={network.send}
-            seatResult={network.seatResult}
-            visitorId={session.id}
-            reactions={network.reactions}
-            onRigStatus={setRigStatus}
-            carryAvatars={carryAvatars}
-            onExplore={setNear} onZone={setZone} forcedPose={network.forcedPose} sharedPoses={network.poses} viewerPosition={viewerPosition} swingMotion={network.swingMotion}
-          />
+  key={session.id}
+  look={look}
+  keys={keys}
+  joystick={joystick}
+  interaction={interaction}
+  onLoungeState={setLoungeState}
+  slot={session.slot}
+  send={network.send}
+  seatResult={network.seatResult}
+  visitorId={session.id}
+  reactions={network.reactions}
+  onRigStatus={setRigStatus}
+  carryAvatars={carryAvatars}
+  onExplore={setNear}
+  onZone={setZone}
+  forcedPose={network.forcedPose}
+  sharedPoses={network.poses}
+  viewerPosition={viewerPosition}
+  swingMotion={network.swingMotion}
+  micEnabled={proximityVoice.micEnabled && proximityVoice.voiceStatus === "ready"}/>
 
           {session.players.filter(p => p.id !== session.id).map(visitor => (
             <Suspense key={visitor.id} fallback={null}>
-              <RemotePlayer visitor={visitor} poses={network.poses} reactions={network.reactions} carryAvatars={carryAvatars} swingMotion={network.swingMotion} />
+              <RemotePlayer visitor={visitor} poses={network.poses} reactions={network.reactions} carryAvatars={carryAvatars} swingMotion={network.swingMotion}micEnabled={proximityVoice.remoteMics[visitor.id] ?? false} />
             </Suspense>
           ))}
         </Suspense>
@@ -2637,6 +3091,49 @@ export default function HallCanvas({
         <h2 className="font-serif text-4xl font-semibold tracking-wide text-white drop-shadow-[0_3px_8px_rgba(0,0,0,0.8)] sm:text-5xl">Happy New Year, my love!</h2>
         <p className="mt-3 max-w-xl font-serif text-lg italic text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] sm:text-2xl">Every new year is more beautiful with you. Here's to a lifetime of us. ❤️</p>
       </div>}
+      {/* Proximity voice chat */}
+<div className="absolute left-5 top-5 z-30">
+  <button
+    type="button"
+    onClick={proximityVoice .toggleMic}
+    disabled={proximityVoice .voiceStatus !== "ready"}
+    aria-pressed={proximityVoice .micEnabled}
+    title={
+      proximityVoice .voiceStatus === "blocked"
+        ? "Microphone permission denied"
+        : proximityVoice .micEnabled
+          ? "Mute microphone"
+          : "Unmute microphone"
+    }
+    className={`flex items-center gap-2 rounded-full border px-4 py-3 text-sm font-semibold shadow-lg backdrop-blur ${
+      proximityVoice .voiceStatus === "blocked"
+        ? "border-red-300 bg-red-100 text-red-800"
+        : proximityVoice .voiceStatus !== "ready"
+          ? "border-gray-300 bg-gray-100 text-gray-600"
+          : proximityVoice .micEnabled
+            ? "border-emerald-300 bg-emerald-100 text-emerald-900"
+            : "border-red-300 bg-red-100 text-red-800"
+    }`}
+  >
+    <span aria-hidden="true">
+      {proximityVoice .voiceStatus === "blocked"
+        ? "🚫"
+        : proximityVoice .voiceStatus !== "ready"
+          ? "⌛"
+          : proximityVoice .micEnabled
+            ? "🎙️"
+            : "🔇"}
+    </span>
+
+    {proximityVoice .voiceStatus === "blocked"
+      ? "Mic blocked"
+      : proximityVoice .voiceStatus !== "ready"
+        ? "Connecting voice..."
+        : proximityVoice .micEnabled
+          ? "Mic on"
+          : "Muted"}
+  </button>
+</div>
       {/* Shared-room status */}
       
       {/* Reaction controls — available for every visitor. */}
