@@ -3092,48 +3092,33 @@ export default function HallCanvas({
         <p className="mt-3 max-w-xl font-serif text-lg italic text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] sm:text-2xl">Every new year is more beautiful with you. Here's to a lifetime of us. ❤️</p>
       </div>}
       {/* Proximity voice chat */}
-<div className="absolute left-5 top-5 z-30">
-  <button
-    type="button"
-    onClick={proximityVoice .toggleMic}
-    disabled={proximityVoice .voiceStatus !== "ready"}
-    aria-pressed={proximityVoice .micEnabled}
-    title={
-      proximityVoice .voiceStatus === "blocked"
-        ? "Microphone permission denied"
-        : proximityVoice .micEnabled
-          ? "Mute microphone"
-          : "Unmute microphone"
-    }
-    className={`flex items-center gap-2 rounded-full border px-4 py-3 text-sm font-semibold shadow-lg backdrop-blur ${
-      proximityVoice .voiceStatus === "blocked"
-        ? "border-red-300 bg-red-100 text-red-800"
-        : proximityVoice .voiceStatus !== "ready"
-          ? "border-gray-300 bg-gray-100 text-gray-600"
-          : proximityVoice .micEnabled
-            ? "border-emerald-300 bg-emerald-100 text-emerald-900"
-            : "border-red-300 bg-red-100 text-red-800"
-    }`}
-  >
-    <span aria-hidden="true">
-      {proximityVoice .voiceStatus === "blocked"
-        ? "🚫"
-        : proximityVoice .voiceStatus !== "ready"
-          ? "⌛"
-          : proximityVoice .micEnabled
-            ? "🎙️"
-            : "🔇"}
-    </span>
-
-    {proximityVoice .voiceStatus === "blocked"
-      ? "Mic blocked"
-      : proximityVoice .voiceStatus !== "ready"
-        ? "Connecting voice..."
-        : proximityVoice .micEnabled
-          ? "Mic on"
-          : "Muted"}
-  </button>
-</div>
+      {/* <div className="absolute right-5 top-4 z-30 flex max-h-[calc(100dvh-6rem)] w-[min(18rem,calc(100vw-2.5rem))] flex-col items-end">
+<button
+  type="button"
+  onClick={proximityVoice.toggleMic}
+  disabled={proximityVoice.voiceStatus !== "ready"}
+  aria-pressed={proximityVoice.micEnabled}
+  aria-label={proximityVoice.micEnabled ? "Mute microphone" : "Unmute microphone"}
+  title={
+    proximityVoice.voiceStatus === "blocked"
+      ? "Microphone permission denied"
+      : proximityVoice.micEnabled ? "Mute microphone" : "Unmute microphone"
+  }
+  className={`my-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-xl shadow-lg disabled:opacity-60 ${
+    proximityVoice.voiceStatus === "ready" && proximityVoice.micEnabled
+      ? "border-emerald-300 bg-emerald-100"
+      : "border-red-300 bg-red-100"
+  }`}
+>
+  <span aria-hidden="true">
+    {proximityVoice.voiceStatus === "blocked"
+      ? "🚫"
+      : proximityVoice.voiceStatus !== "ready"
+        ? "⌛"
+        : proximityVoice.micEnabled ? "🎙️" : "🔇"}
+  </span>
+</button>
+</div> */}
       {/* Shared-room status */}
       
       {/* Reaction controls — available for every visitor. */}
@@ -3151,6 +3136,31 @@ export default function HallCanvas({
         <span className="text-xl">🔇</span>
       )}
     </button>
+    <button
+  type="button"
+  onClick={proximityVoice.toggleMic}
+  disabled={proximityVoice.voiceStatus !== "ready"}
+  aria-pressed={proximityVoice.micEnabled}
+  aria-label={proximityVoice.micEnabled ? "Mute microphone" : "Unmute microphone"}
+  title={
+    proximityVoice.voiceStatus === "blocked"
+      ? "Microphone permission denied"
+      : proximityVoice.micEnabled ? "Mute microphone" : "Unmute microphone"
+  }
+  className={`my-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-xl shadow-lg disabled:opacity-60 ${
+    proximityVoice.voiceStatus === "ready" && proximityVoice.micEnabled
+      ? "border-emerald-300 bg-emerald-100"
+      : "border-red-300 bg-red-100"
+  }`}
+>
+  <span aria-hidden="true">
+    {proximityVoice.voiceStatus === "blocked"
+      ? "🚫"
+      : proximityVoice.voiceStatus !== "ready"
+        ? "⌛"
+        : proximityVoice.micEnabled ? "🎙️" : "🔇"}
+  </span>
+</button>
         <button type="button" aria-expanded={reactionMenu}
           onClick={() => {keys.current.clear();resetJoystick(joystick);setReactionMenu(open=>!open);}}
           className="flex items-center gap-2 rounded-full border border-[#b8a88f] bg-[#fff8eb] px-4 py-2 text-sm font-medium text-[#30271e] shadow-lg">
