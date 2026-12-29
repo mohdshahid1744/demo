@@ -34,9 +34,12 @@ export default function HallPage() {
   const router = useRouter();
 
   const [look, setLook] = useState<Look | null>(null);
-  const [needsRotation, setNeedsRotation] = useState(false);
-
+  const [needsRotation, setNeedsRotation] = useState<boolean | null>(null);
+  const [hasEntered, setHasEntered] = useState(false);
   // Detect mobile portrait mode
+  useEffect(() => {
+    if (look && needsRotation === false) setHasEntered(true);
+  }, [look, needsRotation]);
   useEffect(() => {
     const checkOrientation = () => {
       const isMobile =
@@ -90,8 +93,8 @@ export default function HallPage() {
     <main className="relative h-dvh w-full overflow-hidden bg-[#f6f1e8]">
 
       {/* Museum */}
-      {!needsRotation && (
-        <>
+      {hasEntered  && (
+        <div className={`absolute inset-0 isolate ${needsRotation ? "invisible" : ""}`}>
           <HallCanvas
             look={{
               ...defaultLook(look.person),
@@ -115,7 +118,7 @@ export default function HallPage() {
           >
             Change look
           </button>
-        </>
+        </div>
       )}
 
       {/* Rotate phone overlay */}
